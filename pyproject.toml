@@ -5,7 +5,7 @@ version = "1.0"
 license = { file = "LICENSE" }
 requires-python = ">=3.13"
 dependencies = [
-    "boto3==1.43.116",
+    "boto3==1.44.10",
     # floor to keep the eMudhra-compromised intermediates untrusted
     "certifi==2026.11.20",
     "dj-database-url==3.1.2",
@@ -28,7 +28,7 @@ dependencies = [
     "openpyxl==3.1.5",
     "pandas==3.1.1",
     "pillow==13.0.0",
-    "posthog==7.73.2",
+    "posthog==8.2.2",
     "prettyconf==3.0.1",
     "psycopg==3.3.9",
     "pyjwt[crypto]==2.15.1",
@@ -36,7 +36,7 @@ dependencies = [
     "python-magic==0.4.27",
     "requests==2.34.2",
     "rules==3.5",
-    "sentry-sdk[django]==2.72.0",
+    "sentry-sdk==3.0.0",
     "shapely==2.2.0",
     "soil-id",
 ]
