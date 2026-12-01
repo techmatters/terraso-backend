@@ -42,18 +42,18 @@ dependencies = [
 ]
 
 [dependency-groups]
-lint = ["ruff==0.17.1"]
+lint = ["ruff==0.17.6"]
 dev = [
     { include-group = "lint" },
-    "deepdiff==9.1.0",
+    "deepdiff==9.2.1",
     "freezegun==1.5.5",
-    "gdown==6.4.2",
+    "gdown==6.5.2",
     "ipdb==0.13.13",
-    "jsonpath-ng==1.12.0",
+    "jsonpath-ng==1.16.0",
     "mixer==7.2.2",
-    "moto==5.2.4",
+    "moto==5.2.6",
     "pre-commit==4.7.0",
-    "pytest==9.1.1",
+    "pytest==9.2.0",
     "pytest-cov==7.1.0",
     "pytest-django==4.14.0",
     "respx==0.23.1",
@@ -69,7 +69,7 @@ required-version = ">=0.13.10"
 [tool.ruff]
 exclude = ["migrations"]
 line-length = 100
-required-version = "==0.17.1"
+required-version = "==0.17.6"
 
 [tool.ruff.lint.isort]
 known-first-party = ["apps"]
