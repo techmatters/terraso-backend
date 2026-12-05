@@ -13,6 +13,7 @@
 # You should have received a copy of the GNU Affero General Public License
 # along with this program. If not, see https://www.gnu.org/licenses/.
 import base64
+import logging
 import os
 import re
 import sys
@@ -27,6 +28,7 @@ from django.utils.translation import gettext_lazy as _
 from django.views.debug import SafeExceptionReporterFilter
 from prettyconf import config
 from prettyconf.casts import Boolean
+from sentry_sdk.integrations.logging import LoggingIntegration
 
 # Monkey patching force_text function to make the application work with Django
 # 4.0. This is necessary until graphene-django fully supports the new Django
@@ -523,14 +525,41 @@ if config("SENTRY_DSN", default="") and not _RUNNING_TESTS:
         # Set traces_sample_rate to 1.0 to capture 100%
         # of transactions for performance monitoring.
         traces_sample_rate=1.0,
-        # Set profiles_sample_rate to 1.0 to profile 100%
-        # of sampled transactions.
-        # We recommend adjusting this value in production.
-        profiles_sample_rate=1.0,
         # Sentry >= 2.61 no longer truncates long string values by default.
         # Keep the old 100k cap so large GeoJSON values in exception locals
         # cannot push events past Sentry's 1 MiB limit and get dropped.
         max_value_length=100_000,
+        # Sentry 3 no longer enables the stdlib logging integration by default.
+        # Preserve the previous behavior (ERROR logs become events, INFO logs
+        # become breadcrumbs) without enabling the new Sentry Logs ingestion.
+        integrations=[LoggingIntegration(level=None, event_level=logging.ERROR)],
+        # Sentry 3 collects user info, request bodies, GraphQL documents and
+        # stack-frame variables by default. Keep the narrower 2.x behavior for
+        # this app, which handles JWTs, emails and other user data.
+        data_collection={
+            "user_info": False,
+            "http_bodies": [],
+            "graphql": {"document": False, "variables": False},
+            "gen_ai": {"inputs": False, "outputs": False},
+            "mcp": {"inputs": False, "outputs": False},
+            "database_query_data": False,
+            "queues": False,
+            "stack_frame_variables": {"mode": "denylist"},
+            "http_headers": {
+                "request": {
+                    "mode": "denylist",
+                    "terms": ["forwarded", "-ip", "remote-", "via", "-user"],
+                },
+            },
+            "cookies": {
+                "mode": "denylist",
+                "terms": ["forwarded", "-ip", "remote-", "via", "-user"],
+            },
+            "url_query_params": {
+                "mode": "denylist",
+                "terms": ["forwarded", "-ip", "remote-", "via", "-user"],
+            },
+        },
     )
 else:
     # structlog is already set up at this point, so we can log nicely.
