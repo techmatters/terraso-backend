@@ -129,10 +129,10 @@ translate: generate-translations compile-translations
 generate-test-token:
 	$(DC_RUN_CMD) python terraso_backend/manage.py generate_test_token --email $(email)
 
-# Usage: make e2e-refresh-token [email=<email>]
-# Creates the mobile E2E test user on the local backend if missing, and prints a new 1-year refresh token as lines to paste into mobile-client's secrets file (local development only).
-e2e-refresh-token:
-	$(DC_RUN_CMD) python terraso_backend/manage.py mint_e2e_refresh_token $(if $(email),--email $(email))
+# Usage: make setup-mobile-e2e
+# Sets up the local backend for mobile-client's E2E tests (test users, seeded sites) and prints a new 1-year refresh token per test user as lines to paste into mobile-client's secrets file (local development only).
+setup-mobile-e2e:
+	$(DC_RUN_CMD) python terraso_backend/manage.py setup_mobile_e2e
 
 # Usage: make show-deletion-blockers user=<email-or-id>
 # Lists the rows blocking a User's soft-delete (support diagnostic).
