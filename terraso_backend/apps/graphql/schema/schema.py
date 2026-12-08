@@ -37,7 +37,10 @@ from apps.project_management.graphql.site_notes import (
     SiteNoteDeleteMutation,
     SiteNoteUpdateMutation,
 )
-from apps.soil_id.graphql.soil_data.image_upload import SoilImageUploadUrlRequest
+from apps.soil_id.graphql.soil_data.image_upload import (
+    SoilImageDownloadUrlRequest,
+    SoilImageUploadUrlRequest,
+)
 from apps.soil_id.graphql.soil_data.mutations import (
     DepthDependentSoilDataUpdateMutation,
     SoilDataDeleteDepthIntervalMutation,
@@ -229,6 +232,7 @@ class Mutations(graphene.ObjectType):
         deprecation_reason="Use push_user_data instead."
     )
     request_soil_image_upload_url = SoilImageUploadUrlRequest.Field()
+    request_soil_image_download_url = SoilImageDownloadUrlRequest.Field()
     update_soil_metadata = SoilMetadataUpdateMutation.Field(
         deprecation_reason="Use push_user_data instead."
     )
