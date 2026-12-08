@@ -167,6 +167,33 @@ class SoilImageService(UploadService):
             ExpiresIn=expiration,
         )
 
+    def slot_prefix(self, site_id, depth_start, depth_end, name):
+        # Prefix matching the stored "{name}.{ext}" object for a slot. The
+        # trailing dot keeps e.g. name="main" from matching "main-jpeg.jpg".
+        return f"soil-images/{site_id}/{depth_start}-{depth_end}/{name}."
+
+    def find_object_key(self, prefix):
+        """Return the S3 key of the object at ``prefix`` (the slot), or None.
+
+        Deterministic keys mean a slot holds at most one object; if several
+        match (e.g. same name uploaded under two extensions), the first is used.
+        """
+        client = self.storage.connection.meta.client
+        response = client.list_objects_v2(Bucket=self.storage.bucket_name, Prefix=prefix, MaxKeys=1)
+        contents = response.get("Contents") or []
+        return contents[0]["Key"] if contents else None
+
+    def create_presigned_get_url(self, object_key, expiration=None):
+        """Mint a presigned S3 GET (download) URL for ``object_key``."""
+        if expiration is None:
+            expiration = settings.SOIL_IMAGE_DOWNLOAD_URL_EXPIRATION
+        client = self.storage.connection.meta.client
+        return client.generate_presigned_url(
+            "get_object",
+            Params={"Bucket": self.storage.bucket_name, "Key": object_key},
+            ExpiresIn=expiration,
+        )
+
 
 soil_image_upload_service = SoilImageService()
 

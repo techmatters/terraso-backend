@@ -1809,6 +1809,15 @@ type Mutations {
   tentative follow-up and is intentionally not done here yet.
   """
   requestSoilImageUploadUrl(input: SoilImageUploadUrlRequestInput!): SoilImageUploadUrlRequestPayload!
+
+  """
+  Mint a short-lived presigned S3 GET URL for a previously uploaded image.
+  
+  Looks up the image at the (site, depth, name) slot and returns a time-limited
+  download URL plus its expiry. If no image exists at that slot, both fields are
+  null (not an error) so the client can treat it as "no image yet".
+  """
+  requestSoilImageDownloadUrl(input: SoilImageDownloadUrlRequestInput!): SoilImageDownloadUrlRequestPayload!
   updateSoilMetadata(input: SoilMetadataUpdateMutationInput!): SoilMetadataUpdateMutationPayload! @deprecated(reason: "Use push_user_data instead.")
   updateProjectSoilSettings(input: ProjectSoilSettingsUpdateMutationInput!): ProjectSoilSettingsUpdateMutationPayload!
   updateProjectSoilSettingsDepthInterval(input: ProjectSoilSettingsUpdateDepthIntervalMutationInput!): ProjectSoilSettingsUpdateDepthIntervalMutationPayload!
@@ -2692,6 +2701,27 @@ input SoilImageUploadUrlRequestInput {
   siteId: ID!
   depthInterval: DepthIntervalInput!
   contentType: String!
+  name: String!
+  clientMutationId: String
+}
+
+"""
+Mint a short-lived presigned S3 GET URL for a previously uploaded image.
+
+Looks up the image at the (site, depth, name) slot and returns a time-limited
+download URL plus its expiry. If no image exists at that slot, both fields are
+null (not an error) so the client can treat it as "no image yet".
+"""
+type SoilImageDownloadUrlRequestPayload {
+  errors: GenericScalar
+  downloadUrl: String
+  expiresAt: DateTime
+  clientMutationId: String
+}
+
+input SoilImageDownloadUrlRequestInput {
+  siteId: ID!
+  depthInterval: DepthIntervalInput!
   name: String!
   clientMutationId: String
 }
