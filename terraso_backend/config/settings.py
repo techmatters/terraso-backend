@@ -484,6 +484,11 @@ SOIL_IMAGE_UPLOAD_URL_EXPIRATION = config(
     "SOIL_IMAGE_UPLOAD_URL_EXPIRATION", default=3600, cast=int
 )
 
+# Presigned GET (download) URL lifetime (seconds).
+SOIL_IMAGE_DOWNLOAD_URL_EXPIRATION = config(
+    "SOIL_IMAGE_DOWNLOAD_URL_EXPIRATION", default=3600, cast=int
+)
+
 # content-type -> canonical extension allow-list for soil image uploads. The
 # presigned URL binds this content-type, so the client MUST send a matching
 # Content-Type header on its PUT (otherwise S3 returns SignatureDoesNotMatch).

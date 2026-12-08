@@ -61,3 +61,50 @@ def test_create_presigned_put_url_binds_bucket_key_and_content_type():
     assert kwargs["Params"]["Key"] == "soil-images/s/0-10/abc.jpg"
     assert kwargs["Params"]["ContentType"] == "image/jpeg"
     assert kwargs["ExpiresIn"] == 123
+
+
+def test_slot_prefix_has_trailing_dot():
+    # trailing dot so name="main" doesn't match "main-jpeg.jpg"
+    prefix = SoilImageService().slot_prefix("s", 0, 10, "main")
+    assert prefix == "soil-images/s/0-10/main."
+
+
+def test_find_object_key_returns_first_match_or_none():
+    service = SoilImageService()
+    fake_client = mock.Mock()
+    with mock.patch.object(
+        type(service.storage), "connection", new_callable=mock.PropertyMock
+    ) as connection:
+        connection.return_value.meta.client = fake_client
+
+        fake_client.list_objects_v2.return_value = {
+            "Contents": [{"Key": "soil-images/s/0-10/main.jpg"}]
+        }
+        assert service.find_object_key("soil-images/s/0-10/main.") == (
+            "soil-images/s/0-10/main.jpg"
+        )
+        _, kwargs = fake_client.list_objects_v2.call_args
+        assert kwargs["Prefix"] == "soil-images/s/0-10/main."
+        assert kwargs["Bucket"] == service.storage.bucket_name
+
+        fake_client.list_objects_v2.return_value = {}  # no Contents key
+        assert service.find_object_key("soil-images/s/0-10/none.") is None
+
+
+def test_create_presigned_get_url_binds_bucket_and_key():
+    service = SoilImageService()
+    fake_client = mock.Mock()
+    fake_client.generate_presigned_url.return_value = "https://silo/signed-get"
+
+    with mock.patch.object(
+        type(service.storage), "connection", new_callable=mock.PropertyMock
+    ) as connection:
+        connection.return_value.meta.client = fake_client
+        url = service.create_presigned_get_url("soil-images/s/0-10/main.jpg", expiration=99)
+
+    assert url == "https://silo/signed-get"
+    args, kwargs = fake_client.generate_presigned_url.call_args
+    assert args[0] == "get_object"
+    assert kwargs["Params"]["Bucket"] == service.storage.bucket_name
+    assert kwargs["Params"]["Key"] == "soil-images/s/0-10/main.jpg"
+    assert kwargs["ExpiresIn"] == 99

@@ -88,6 +88,39 @@ Because the key is deterministic, re-uploading with the same `siteId` + depth +
 `name` **overwrites** the previous image at that slot (same `objectKey`). To keep
 distinct images, use distinct `name`s (e.g. `main-raw`, `main-jpeg`).
 
+## Downloading an image
+
+To fetch a previously uploaded image, request a short-lived presigned **GET**
+URL for a slot:
+
+```graphql
+mutation RequestSoilImageDownloadUrl($input: SoilImageDownloadUrlRequestInput!) {
+  requestSoilImageDownloadUrl(input: $input) {
+    downloadUrl
+    expiresAt
+    errors
+  }
+}
+```
+Variables:
+```json
+{
+  "input": {
+    "siteId": "<site-uuid>",
+    "depthInterval": { "start": 0, "end": 10 },
+    "name": "main-jpeg"
+  }
+}
+```
+- Authenticated; same site access as upload (`ENTER_DATA`).
+- No `contentType` needed — the backend looks up whatever object is stored at the
+  slot (any extension).
+- Returns `downloadUrl` (presigned GET, default 1h) and `expiresAt` (ISO
+  timestamp). Then just `GET downloadUrl` (no auth header).
+- **No image at that slot → `downloadUrl` and `expiresAt` are both `null`, with
+  no error.** Treat null as "no image yet". A real failure (no site access,
+  invalid name) comes back in `errors`.
+
 ## Content types
 
 | Format | `contentType` to send |
@@ -103,13 +136,12 @@ allow-list is one line (`SOIL_IMAGE_ACCEPTED_CONTENT_TYPES`).
 
 - **No database record.** The backend does not persist anything about the
   upload; there is no confirm step.
-- **No list/read API.** There's no endpoint to list or fetch a site's images
-  yet. For now they're findable by S3 prefix (`soil-images/{siteId}/{start}-{end}/`).
-- Reading an image back requires a signed GET URL (backend-side), not yet
-  exposed via the API.
+- **Fetch by slot, not list.** You can download a known slot (see
+  [Downloading an image](#downloading-an-image)), but there's no endpoint to
+  *list* all of a site's images. To enumerate, list by S3 prefix
+  (`soil-images/{siteId}/{start}-{end}/`).
 
-These are the deferred "Phase C" items (a `SoilImage` model + confirm/list/read
-queries).
+A `SoilImage` model + a list query remain deferred "Phase C" items.
 
 ## Storage / config notes
 

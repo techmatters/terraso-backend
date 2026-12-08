@@ -14,9 +14,11 @@
 # along with this program. If not, see https://www.gnu.org/licenses/.
 
 import re
+from datetime import timedelta
 
 import graphene
 from django.conf import settings
+from django.utils import timezone
 
 from apps.graphql.schema.commons import BaseAuthenticatedMutation
 from apps.graphql.schema.constants import MutationTypes
@@ -84,3 +86,49 @@ class SoilImageUploadUrlRequest(BaseAuthenticatedMutation):
         upload_url = soil_image_upload_service.create_presigned_put_url(object_key, content_type)
 
         return cls(upload_url=upload_url, object_key=object_key)
+
+
+class SoilImageDownloadUrlRequest(BaseAuthenticatedMutation):
+    """Mint a short-lived presigned S3 GET URL for a previously uploaded image.
+
+    Looks up the image at the (site, depth, name) slot and returns a time-limited
+    download URL plus its expiry. If no image exists at that slot, both fields are
+    null (not an error) so the client can treat it as "no image yet".
+    """
+
+    # Only used to name the model in not-allowed errors; this mutation does not
+    # write a model of its own.
+    model_class = Site
+
+    download_url = graphene.String()
+    expires_at = graphene.DateTime()
+
+    class Input:
+        site_id = graphene.ID(required=True)
+        depth_interval = graphene.Field(DepthIntervalInput, required=True)
+        name = graphene.String(required=True)
+
+    @classmethod
+    def mutate_and_get_payload(cls, root, info, site_id, depth_interval, name):
+        site = cls.get_or_throw(Site, "id", site_id)
+
+        user = info.context.user
+        if not check_site_permission(user, SiteAction.ENTER_DATA, Context(site=site)):
+            raise cls.not_allowed(MutationTypes.UPDATE)
+
+        if not NAME_PATTERN.fullmatch(name):
+            raise ValueError(f"Invalid name '{name}'. Use 1-32 of: letters, digits, '-', '_'.")
+
+        prefix = soil_image_upload_service.slot_prefix(
+            site_id=site.id,
+            depth_start=depth_interval["start"],
+            depth_end=depth_interval["end"],
+            name=name,
+        )
+        object_key = soil_image_upload_service.find_object_key(prefix)
+        if object_key is None:
+            return cls(download_url=None, expires_at=None)
+
+        download_url = soil_image_upload_service.create_presigned_get_url(object_key)
+        expires_at = timezone.now() + timedelta(seconds=settings.SOIL_IMAGE_DOWNLOAD_URL_EXPIRATION)
+        return cls(download_url=download_url, expires_at=expires_at)
