@@ -73,18 +73,20 @@ Content-Type: image/jpeg        # MUST exactly match the contentType from step 1
 ## Object key format
 
 ```
-soil-images/{siteId}/{depthStart}-{depthEnd}/{name}-{uuid}.{ext}
+soil-images/{siteId}/{depthStart}-{depthEnd}/{name}.{ext}
 
-e.g.  soil-images/9c3f1b2a-…/0-10/main-1a2b3c4d5e6f7a8b9c0d1e2f3a4b5c6d.jpg
+e.g.  soil-images/9c3f1b2a-…/0-10/main.jpg
 ```
 
-The trailing `{uuid}` is random, so repeating the same site + depth + `name`
-produces a **new** key each time — multiple images per slot never collide or
-overwrite.
+The key is **deterministic** — fully determined by `siteId`, depth, `name`, and
+content type — so the client can compute it up front without a round-trip.
+`(site, depth, name)` identifies one image **slot**.
 
-## Multiple images
+## Overwrite behavior
 
-Repeat steps 1–2 per image. Each call returns a unique `objectKey`.
+Because the key is deterministic, re-uploading with the same `siteId` + depth +
+`name` **overwrites** the previous image at that slot (same `objectKey`). To keep
+distinct images, use distinct `name`s (e.g. `main-raw`, `main-jpeg`).
 
 ## Content types
 

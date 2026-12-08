@@ -142,11 +142,10 @@ class SoilImageService(UploadService):
     base_url = ""
 
     def build_object_key(self, site_id, depth_start, depth_end, name, extension):
-        # `name` is a short client-chosen label (e.g. "main", "secondary"); the
-        # uuid keeps keys unique so there can be several images per name.
-        return (
-            f"soil-images/{site_id}/{depth_start}-{depth_end}/{name}-{uuid.uuid4().hex}{extension}"
-        )
+        # Deterministic key: (site, depth, name) identifies one image slot, so a
+        # re-upload with the same name overwrites the previous image. The client
+        # can compute this path up front without a round-trip to the backend.
+        return f"soil-images/{site_id}/{depth_start}-{depth_end}/{name}{extension}"
 
     def create_presigned_put_url(self, object_key, content_type, expiration=None):
         """Mint a presigned S3 PUT URL for ``object_key``.

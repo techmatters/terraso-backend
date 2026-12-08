@@ -13,7 +13,6 @@
 # You should have received a copy of the GNU Affero General Public License
 # along with this program. If not, see https://www.gnu.org/licenses/.
 
-import re
 from unittest import mock
 
 import pytest
@@ -63,9 +62,7 @@ def test_request_upload_url_returns_presigned_url_and_keyed_object(client, user,
     payload = response.json()["data"]["requestSoilImageUploadUrl"]
     assert payload["errors"] is None
     assert payload["uploadUrl"] == FAKE_URL
-    assert re.fullmatch(
-        rf"soil-images/{site.id}/0-10/secondary-[0-9a-f]{{32}}\.jpg", payload["objectKey"]
-    )
+    assert payload["objectKey"] == f"soil-images/{site.id}/0-10/secondary.jpg"
     # the presigned URL is minted for exactly the returned key + content-type
     mock_put.assert_called_once_with(payload["objectKey"], "image/jpeg")
 

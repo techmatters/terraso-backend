@@ -29,10 +29,12 @@ for serving files back) — so it is a new, additive pattern.
 
 ## S3 key scheme — carries site+depth so it works even with no DB
 ```
-soil-images/{site_id}/{depth_start}-{depth_end}/{uuid}.{ext}
-e.g.  soil-images/9c3f.../0-10/1a2b3c.jpg
+soil-images/{site_id}/{depth_start}-{depth_end}/{name}.{ext}
+e.g.  soil-images/9c3f.../0-10/main.jpg
 ```
-- `{uuid}` → multiple images per site/depth, no collisions.
+- Deterministic (site+depth+name) → client can compute the key up front; a
+  re-upload with the same name overwrites that slot. Distinct names (e.g.
+  `main-raw`, `main-jpeg`) → distinct images.
 - Prefix-listable: all images for a site/depth =
   `list_objects(prefix="soil-images/{site_id}/{start}-{end}/")`. This is what
   makes the DB optional for the dev phase.

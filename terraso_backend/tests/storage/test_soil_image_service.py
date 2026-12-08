@@ -13,7 +13,6 @@
 # You should have received a copy of the GNU Affero General Public License
 # along with this program. If not, see https://www.gnu.org/licenses/.
 
-import re
 from unittest import mock
 
 import pytest
@@ -27,10 +26,10 @@ def test_build_object_key_encodes_site_depth_and_name():
     key = SoilImageService().build_object_key(
         site_id="abc123", depth_start=0, depth_end=10, name="main", extension=".jpg"
     )
-    assert re.fullmatch(r"soil-images/abc123/0-10/main-[0-9a-f]{32}\.jpg", key)
+    assert key == "soil-images/abc123/0-10/main.jpg"
 
 
-def test_build_object_key_is_unique_per_call():
+def test_build_object_key_is_deterministic():
     service = SoilImageService()
     first = service.build_object_key(
         site_id="s", depth_start=0, depth_end=10, name="main", extension=".dng"
@@ -38,7 +37,8 @@ def test_build_object_key_is_unique_per_call():
     second = service.build_object_key(
         site_id="s", depth_start=0, depth_end=10, name="main", extension=".dng"
     )
-    assert first != second  # the uuid suffix allows many images per site/depth/name
+    # Same (site, depth, name) -> same key, so a re-upload overwrites the slot.
+    assert first == second == "soil-images/s/0-10/main.dng"
 
 
 def test_create_presigned_put_url_binds_bucket_key_and_content_type():
