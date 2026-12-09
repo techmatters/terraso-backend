@@ -33,6 +33,17 @@ endif
 DC_FILE_ARG = --env-file $(ENV_FILE) -f docker-compose.$(DC_ENV).yml $(DC_EXTRA_FILES)
 DC_RUN_CMD ?= docker compose $(DC_FILE_ARG) run --quiet-pull --rm web
 
+# Command wrapper for test runs. The S3 tests mock S3 with moto, which only
+# intercepts the DEFAULT AWS endpoint. A developer who opted into the local S3
+# silo has AWS_S3_ENDPOINT_URL (+ AWS_S3_ADDRESSING_STYLE) set in their .env;
+# left in place, django-storages points the app's storages at the real silo and
+# the moto-mocked tests fail (NoSuchKey / EndpointConnectionError). This can't be
+# fixed in a fixture/conftest: the storage singletons capture the endpoint at
+# import (django.setup), before any test code runs. So strip the vars from the
+# process env before pytest starts. CI ships env.sample with the endpoint
+# commented, so CI is unaffected either way.
+DC_TEST_CMD ?= $(DC_RUN_CMD) env -u AWS_S3_ENDPOINT_URL -u AWS_S3_ADDRESSING_STYLE
+
 SCHEMA_BUILD_CMD = $(DC_RUN_CMD) python terraso_backend/manage.py graphql_schema --schema apps.graphql.schema.schema.schema --out=-.graphql
 SCHEMA_BUILD_FILE = terraso_backend/apps/graphql/schema/schema.graphql
 api_schema:
@@ -173,27 +184,27 @@ stop:
 
 test_unit: clean check_rebuild compile-translations
 	if [ -z "$(PATTERN)" ]; then \
-		$(DC_RUN_CMD) pytest terraso_backend -m "not integration"; \
+		$(DC_TEST_CMD) pytest terraso_backend -m "not integration"; \
 	else \
-		$(DC_RUN_CMD) pytest terraso_backend -m "not integration" -k "$(PATTERN)"; \
+		$(DC_TEST_CMD) pytest terraso_backend -m "not integration" -k "$(PATTERN)"; \
 	fi
 
 test_integration: clean check_rebuild compile-translations
 	if [ -z "$(PATTERN)" ]; then \
-		$(DC_RUN_CMD) pytest terraso_backend -m integration; \
+		$(DC_TEST_CMD) pytest terraso_backend -m integration; \
 	else \
-		$(DC_RUN_CMD) pytest terraso_backend -m integration -k "$(PATTERN)"; \
+		$(DC_TEST_CMD) pytest terraso_backend -m integration -k "$(PATTERN)"; \
 	fi
 
 test: test_unit test_integration
 
 test_ci_unit: clean
 	# Same action as 'test' but avoiding to create test cache
-	$(DC_RUN_CMD) pytest -p no:cacheprovider terraso_backend -m "not integration"
+	$(DC_TEST_CMD) pytest -p no:cacheprovider terraso_backend -m "not integration"
 
 test_ci_integration: clean
 	# Same action as 'test' but avoiding to create test cache
-	$(DC_RUN_CMD) pytest -p no:cacheprovider terraso_backend -m integration
+	$(DC_TEST_CMD) pytest -p no:cacheprovider terraso_backend -m integration
 
 connect_db:
 	docker compose $(DC_FILE_ARG) exec db psql -U postgres -d terraso_backend
