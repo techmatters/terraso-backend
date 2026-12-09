@@ -10,6 +10,7 @@ from apps.graphql.schema.commons import BaseWriteMutation
 from apps.project_management.models.sites import Site
 from apps.project_management.permission_rules import Context
 from apps.project_management.permission_table import SiteAction, check_site_permission
+from apps.soil_id.graphql.soil_data.color_types import route_and_coerce_color_fields
 from apps.soil_id.graphql.soil_data.queries import SoilDataNode
 from apps.soil_id.graphql.soil_data.types import (
     SoilDataDepthDependentInputs,
@@ -151,6 +152,7 @@ class SoilDataPush(BaseWriteMutation):
                 depth_interval_end=interval["end"],
             )
 
+            route_and_coerce_color_fields(depth_dependent_entry)
             BaseWriteMutation.assign_graphql_fields_to_model_instance(
                 model_instance=depth_interval, fields=depth_dependent_entry
             )

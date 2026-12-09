@@ -91,6 +91,54 @@ class DepthDependentSoilData(BaseModel, BaseDepthInterval):
         blank=True, null=True, choices=ColorPhotoLightingCondition
     )
 
+    # --- Soil-color session-restore + dual-color fields (see S3ROUNDTRIP.md §2c/§2d).
+    # All nullable. The legacy color_hue/value/chroma/color_photo_used columns above
+    # are kept for now but are DEAD (never written; GraphQL serves a computed
+    # manual-wins view). They are dropped in a follow-up "contract" migration, at
+    # which point derived_color_* below become the canonical color_* properties.
+
+    # Dual Munsell color. hue is the 0-100 continuous encoding (family*10+substep),
+    # same as the legacy color_hue. "manual wins" over "image" (§2d).
+    color_manual_hue = models.FloatField(
+        blank=True, null=True, validators=[MinValueValidator(0), MaxValueValidator(100)]
+    )
+    color_manual_value = models.FloatField(
+        blank=True, null=True, validators=[MinValueValidator(0), MaxValueValidator(10)]
+    )
+    color_manual_chroma = models.FloatField(
+        blank=True, null=True, validators=[MinValueValidator(0), MaxValueValidator(50)]
+    )
+    color_image_hue = models.FloatField(
+        blank=True, null=True, validators=[MinValueValidator(0), MaxValueValidator(100)]
+    )
+    color_image_value = models.FloatField(
+        blank=True, null=True, validators=[MinValueValidator(0), MaxValueValidator(10)]
+    )
+    color_image_chroma = models.FloatField(
+        blank=True, null=True, validators=[MinValueValidator(0), MaxValueValidator(50)]
+    )
+
+    # Measured ROI sample colors, linear sRGB {r,g,b} in 0..1. Source of truth for
+    # the image-derived result (recompute with a different reference card, no image).
+    color_reference_sample = models.JSONField(blank=True, null=True)
+    color_soil_sample = models.JSONField(blank=True, null=True)
+
+    # ROIs, fractional {x,y,w,h} in 0..1.
+    color_reference_roi = models.JSONField(blank=True, null=True)
+    color_soil_roi = models.JSONField(blank=True, null=True)
+
+    # Editor exclusions: lists of linear-sRGB {r,g,b} mean colors (content-addressed).
+    color_excluded_buckets_ref = models.JSONField(blank=True, null=True)
+    color_excluded_buckets_soil = models.JSONField(blank=True, null=True)
+
+    # "Image exists on S3" markers: the upload timestamp (truthiness = uploaded).
+    # No object key stored — the S3 key is deterministic from (site, depth, name).
+    color_image_jpeg_uploaded = models.DateTimeField(blank=True, null=True)
+    color_image_raw_uploaded = models.DateTimeField(blank=True, null=True)
+
+    # Provenance of the reference card used at capture.
+    color_reference_card_id = models.CharField(max_length=255, blank=True, null=True)
+
     conductivity = models.DecimalField(
         blank=True, null=True, max_digits=100, decimal_places=2, validators=[MinValueValidator(0)]
     )
@@ -215,6 +263,39 @@ class DepthDependentSoilData(BaseModel, BaseDepthInterval):
         )
 
     carbonates = models.CharField(blank=True, null=True, choices=CarbonateResponse.choices)
+
+    # Manual-wins view over the dual color slots (§2d). The GraphQL node and any
+    # ORM/direct reader use these instead of the dead legacy columns. In the
+    # follow-up contract migration (once the legacy columns are dropped) these
+    # become the canonical color_hue/value/chroma/color_photo_used properties.
+    @property
+    def derived_color_hue(self):
+        return self.color_manual_hue if self.color_manual_hue is not None else self.color_image_hue
+
+    @property
+    def derived_color_value(self):
+        return (
+            self.color_manual_value
+            if self.color_manual_value is not None
+            else self.color_image_value
+        )
+
+    @property
+    def derived_color_chroma(self):
+        return (
+            self.color_manual_chroma
+            if self.color_manual_chroma is not None
+            else self.color_image_chroma
+        )
+
+    @property
+    def derived_color_photo_used(self):
+        # None when there is no color at all (matches the legacy nullable column —
+        # "was a photo used?" is undefined with no color). Otherwise True only when
+        # the shown color is the image one: no manual color, image present.
+        if self.color_manual_hue is None and self.color_image_hue is None:
+            return None
+        return self.color_manual_hue is None and self.color_image_hue is not None
 
     @classmethod
     def delete_in_project(cls, project_id):

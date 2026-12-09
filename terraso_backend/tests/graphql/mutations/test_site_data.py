@@ -646,11 +646,21 @@ def test_push_soil_data_success(client, user):
     depth_dependent_data = site.soil_data.depth_dependent_data.get(
         depth_interval_start=0, depth_interval_end=10
     )
+    # Legacy color_* are now a computed manual-wins view, not stored columns, and
+    # colorPhotoUsed=True routed the pushed color into the image slot.
+    legacy_color_fields = {"colorHue", "colorValue", "colorChroma", "colorPhotoUsed"}
     for field, expected_value in depth_dependent_changes.items():
+        if field in legacy_color_fields:
+            continue
         attr = getattr(depth_dependent_data, from_camel_to_snake_case(field))
         if isinstance(attr, Decimal):
             attr = str(attr)
         assert attr == expected_value
+    assert depth_dependent_data.color_image_hue == 7
+    assert depth_dependent_data.color_image_value == 4
+    assert depth_dependent_data.color_image_chroma == 3
+    assert depth_dependent_data.color_manual_hue is None
+    assert depth_dependent_data.color_hue is None  # legacy column no longer written
     depth_interval = site.soil_data.depth_intervals.get(
         depth_interval_start=0, depth_interval_end=10
     )

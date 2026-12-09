@@ -21,6 +21,7 @@ from apps.graphql.schema.constants import MutationTypes
 from apps.project_management.models.sites import Site
 from apps.project_management.permission_rules import Context
 from apps.project_management.permission_table import SiteAction, check_site_permission
+from apps.soil_id.graphql.soil_data.color_types import route_and_coerce_color_fields
 from apps.soil_id.graphql.soil_data.queries import (
     SoilDataDepthIntervalNode,
     SoilDataNode,
@@ -181,6 +182,7 @@ class DepthDependentSoilDataUpdateMutation(BaseWriteMutation):
                 depth_interval_end=depth_interval["end"],
             )
 
+            route_and_coerce_color_fields(kwargs)
             return super().mutate_and_get_payload(
                 root, info, result_instance=site.soil_data, **kwargs
             )

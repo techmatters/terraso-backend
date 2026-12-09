@@ -1434,6 +1434,21 @@ type DepthDependentSoilDataNode {
   colorPhotoUsed: Boolean
   colorPhotoSoilCondition: SoilIdDepthDependentSoilDataColorPhotoSoilConditionChoices
   colorPhotoLightingCondition: SoilIdDepthDependentSoilDataColorPhotoLightingConditionChoices
+  colorManualHue: Float
+  colorManualValue: Float
+  colorManualChroma: Float
+  colorImageHue: Float
+  colorImageValue: Float
+  colorImageChroma: Float
+  colorReferenceSample: LinearRgb
+  colorSoilSample: LinearRgb
+  colorReferenceRoi: Roi
+  colorSoilRoi: Roi
+  colorExcludedBucketsRef: [LinearRgb]
+  colorExcludedBucketsSoil: [LinearRgb]
+  colorImageJpegUploaded: DateTime
+  colorImageRawUploaded: DateTime
+  colorReferenceCardId: String
   conductivity: Decimal
   conductivityTest: SoilIdDepthDependentSoilDataConductivityTestChoices
   conductivityUnit: SoilIdDepthDependentSoilDataConductivityUnitChoices
@@ -1467,6 +1482,21 @@ enum SoilIdDepthDependentSoilDataColorPhotoLightingConditionChoices {
 
   """Uneven"""
   UNEVEN
+}
+
+"""A linear-sRGB color, each channel 0..1."""
+type LinearRgb {
+  r: Float!
+  g: Float!
+  b: Float!
+}
+
+"""A fractional region of interest, each component 0..1."""
+type Roi {
+  x: Float!
+  y: Float!
+  w: Float!
+  h: Float!
 }
 
 """The `Decimal` scalar type represents a python Decimal."""
@@ -2425,6 +2455,21 @@ input DepthDependentSoilDataUpdateMutationInput {
   colorValue: Float
   colorChroma: Float
   colorPhotoUsed: Boolean
+  colorManualHue: Float
+  colorManualValue: Float
+  colorManualChroma: Float
+  colorImageHue: Float
+  colorImageValue: Float
+  colorImageChroma: Float
+  colorReferenceSample: LinearRgbInput = null
+  colorSoilSample: LinearRgbInput = null
+  colorReferenceRoi: RoiInput = null
+  colorSoilRoi: RoiInput = null
+  colorExcludedBucketsRef: [LinearRgbInput]
+  colorExcludedBucketsSoil: [LinearRgbInput]
+  colorImageJpegUploaded: DateTime
+  colorImageRawUploaded: DateTime
+  colorReferenceCardId: String
   colorPhotoSoilCondition: SoilIdDepthDependentSoilDataColorPhotoSoilConditionChoices
   colorPhotoLightingCondition: SoilIdDepthDependentSoilDataColorPhotoLightingConditionChoices
   conductivity: Decimal
@@ -2442,6 +2487,19 @@ input DepthDependentSoilDataUpdateMutationInput {
   carbonates: SoilIdDepthDependentSoilDataCarbonatesChoices
   siteId: ID!
   clientMutationId: String
+}
+
+input LinearRgbInput {
+  r: Float!
+  g: Float!
+  b: Float!
+}
+
+input RoiInput {
+  x: Float!
+  y: Float!
+  w: Float!
+  h: Float!
 }
 
 type SoilDataPushPayload {
@@ -2515,6 +2573,21 @@ input SoilDataPushInputDepthDependentData {
   colorValue: Float
   colorChroma: Float
   colorPhotoUsed: Boolean
+  colorManualHue: Float
+  colorManualValue: Float
+  colorManualChroma: Float
+  colorImageHue: Float
+  colorImageValue: Float
+  colorImageChroma: Float
+  colorReferenceSample: LinearRgbInput = null
+  colorSoilSample: LinearRgbInput = null
+  colorReferenceRoi: RoiInput = null
+  colorSoilRoi: RoiInput = null
+  colorExcludedBucketsRef: [LinearRgbInput]
+  colorExcludedBucketsSoil: [LinearRgbInput]
+  colorImageJpegUploaded: DateTime
+  colorImageRawUploaded: DateTime
+  colorReferenceCardId: String
   colorPhotoSoilCondition: SoilIdDepthDependentSoilDataColorPhotoSoilConditionChoices
   colorPhotoLightingCondition: SoilIdDepthDependentSoilDataColorPhotoLightingConditionChoices
   conductivity: Decimal
