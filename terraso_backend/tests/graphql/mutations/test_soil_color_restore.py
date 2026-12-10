@@ -109,3 +109,79 @@ def test_legacy_input_with_photo_used_routes_to_image(client, user, site):
     assert dd["colorManualHue"] is None
     assert dd["colorHue"] == 7  # computed view unchanged for old clients
     assert dd["colorPhotoUsed"] is True
+
+
+# --- Partial-update preservation (regression: changing the reference card
+# wiped the ROIs). A second update that does NOT resend the compound restore
+# fields must leave them intact. ---
+
+_ROI = {"x": 0.0, "y": 0.1, "w": 0.5, "h": 0.6}
+
+
+def test_update_mutation_partial_preserves_roi(client, user, site):
+    client.force_login(user)
+    _update(client, site, colorImageHue=4, colorReferenceRoi=_ROI)
+    # Second update changes ONLY the reference card (as the client does when you
+    # pick a different calibration card) — it must not clear the ROI.
+    dd = _update(client, site, colorReferenceCardId="GREY_CARD")
+    assert dd["colorReferenceRoi"] == _ROI
+    assert dd["colorReferenceCardId"] == "GREY_CARD"
+
+
+PUSH_QUERY = """
+    mutation ($input: SoilDataPushInput!) {
+        pushSoilData(input: $input) {
+            results {
+                result {
+                    __typename
+                    ... on SoilDataPushEntryFailure { reason }
+                    ... on SoilDataPushEntrySuccess {
+                        soilData {
+                            depthDependentData {
+                                colorImageHue
+                                colorReferenceRoi { x y w h }
+                                colorReferenceCardId
+                            }
+                        }
+                    }
+                }
+            }
+            errors
+        }
+    }
+"""
+
+
+def _push(client, site, depth_dependent):
+    response = graphql_query(
+        PUSH_QUERY,
+        input_data={
+            "soilDataEntries": [
+                {
+                    "siteId": str(site.id),
+                    "soilData": {
+                        "depthDependentData": [
+                            {"depthInterval": {"start": 0, "end": 10}, **depth_dependent}
+                        ],
+                        "depthIntervals": [],
+                        "deletedDepthIntervals": [],
+                    },
+                }
+            ]
+        },
+        client=client,
+    )
+    body = response.json()["data"]["pushSoilData"]
+    assert body["errors"] is None
+    result = body["results"][0]["result"]
+    assert result["__typename"] == "SoilDataPushEntrySuccess", result
+    return result["soilData"]["depthDependentData"][0]
+
+
+def test_push_partial_preserves_roi(client, user, site):
+    client.force_login(user)
+    _push(client, site, {"colorImageHue": 4, "colorReferenceRoi": _ROI})
+    # Second push resends only the reference card — ROI must survive.
+    dd = _push(client, site, {"colorReferenceCardId": "GREY_CARD"})
+    assert dd["colorReferenceRoi"] == _ROI
+    assert dd["colorReferenceCardId"] == "GREY_CARD"

@@ -88,6 +88,13 @@ def route_and_coerce_color_fields(fields):
       derived ``color_photo_used`` input is never stored — it's dropped here.
     - Coerces the typed compound inputs (LinearRgbInput / RoiInput / lists) into
       plain dicts/lists for the JSONField columns.
+    - Drops a compound field that arrived as ``None``: graphene hands the
+      resolver a null for an omitted ``Field(InputObjectType)``/``List`` input
+      (unlike scalars, which are simply absent), so assigning it would clear the
+      stored value on an unrelated partial update (e.g. changing only the
+      reference card wiped the ROIs). These fields are only meaningful alongside
+      an image and are always resent in full when set, so never clearing them on
+      their own is safe.
     """
     legacy_present = any(f"color_{c}" in fields for c in _LEGACY_COLOR_COMPONENTS)
     photo_used = fields.pop("color_photo_used", None)
@@ -103,12 +110,18 @@ def route_and_coerce_color_fields(fields):
             else:
                 fields[target_key] = fields.pop(legacy_key)
 
-    for key in _SAMPLE_FIELDS:
-        if key in fields:
-            fields[key] = linear_rgb_to_json(fields[key])
-    for key in _ROI_FIELDS:
-        if key in fields:
-            fields[key] = roi_to_json(fields[key])
-    for key in _BUCKET_FIELDS:
-        if key in fields:
-            fields[key] = linear_rgb_list_to_json(fields[key])
+    _coerce_compound(fields, _SAMPLE_FIELDS, linear_rgb_to_json)
+    _coerce_compound(fields, _ROI_FIELDS, roi_to_json)
+    _coerce_compound(fields, _BUCKET_FIELDS, linear_rgb_list_to_json)
+
+
+def _coerce_compound(fields, keys, coerce):
+    """Coerce present compound fields to JSON, dropping ones that arrived as
+    ``None`` (an omitted graphene input) so a partial update preserves them."""
+    for key in keys:
+        if key not in fields:
+            continue
+        if fields[key] is None:
+            del fields[key]
+        else:
+            fields[key] = coerce(fields[key])
