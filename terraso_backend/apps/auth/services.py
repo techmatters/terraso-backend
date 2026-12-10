@@ -46,6 +46,17 @@ logger = structlog.get_logger(__name__)
 User = get_user_model()
 
 
+def set_default_preferences(user):
+    """Gives a newly created user the preferences every new account starts with."""
+    for notification_key in USER_PREFS_KEYS:
+        default_val = "true"
+        if notification_key == USER_PREFS_KEY_LANGUAGE:
+            default_val = uppercase_locale(settings.DEFAULT_LANGUAGE_CODE)
+        elif notification_key == USER_PREFS_KEY_ACCOUNT_DELETION:
+            continue
+        UserPreference.objects.create(user=user, key=notification_key, value=default_val)
+
+
 class AccountService:
     def sign_up_with_google(self, authorization_code):
         provider = GoogleProvider()
@@ -93,15 +104,6 @@ class AccountService:
             profile_image_url=tokens.open_id.picture,
         )
 
-    def _set_default_preferences(self, user):
-        for notification_key in USER_PREFS_KEYS:
-            default_val = "true"
-            if notification_key == USER_PREFS_KEY_LANGUAGE:
-                default_val = uppercase_locale(settings.DEFAULT_LANGUAGE_CODE)
-            elif notification_key == USER_PREFS_KEY_ACCOUNT_DELETION:
-                continue
-            UserPreference.objects.create(user=user, key=notification_key, value=default_val)
-
     @transaction.atomic
     def _persist_user(
         self, email, first_name="", last_name="", profile_image_url=None, apple_sub=""
@@ -139,7 +141,7 @@ class AccountService:
         start_update_profile_image_task(user.id, profile_image_url)
 
         if created:
-            self._set_default_preferences(user)
+            set_default_preferences(user)
 
         # Step 2a: Backfill apple_sub if missing. Wrapped in a nested
         # savepoint so a uniqueness collision rolls back only this save,

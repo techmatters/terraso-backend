@@ -10,16 +10,16 @@ Go to the admin interface to `/admin/e2e_tests/testuser/` to define a test user.
 make generate-test-token email="[test user email]"
 ```
 
-# Mobile E2E setup (local backend)
+# Mobile E2E throwaway users
 
-The mobile app's Maestro tests sign in with refresh tokens rather than the token above (see mobile-client's `dev-client/e2e/README.md`). On a local backend, this sets up what they need, and is safe to re-run:
+The mobile app's Maestro tests don't share test users. Each test asks the backend for a new, empty user and signs in as it, so tests can't affect each other and can run in parallel (see mobile-client's `dev-client/e2e/README.md`).
 
-```bash
-make setup-mobile-e2e
-```
+`POST /e2e/users`, with the header `X-E2E-Secret: <E2E_FACTORY_SECRET>` and an optional JSON body `{"label": "<test name>"}`, returns `{"id", "email", "access_token", "refresh_token"}`:
 
-- Creates the test users if they don't exist: `testuser-mobile-e2e@terraso.org`, whose data flows only read, and `testuser-mobile-e2e-new@terraso.org`, an empty user for flows that create data.
-- Adds any missing seeded sites (`E2E seeded site 01` to `10`) to `testuser-mobile-e2e@terraso.org`.
-- Prints a new 1-year refresh token per user, as lines to paste into the mobile client's secrets file. Older tokens keep working until they expire.
+- The user has a random `@e2e.invalid` email (a reserved domain that can never receive mail), the default preferences of a new account with email notifications off, and the label as its last name, to find it in Django admin.
+- The refresh token lasts 30 minutes, long enough for the app to trade it for its own tokens. The access token lets the test create the user's starting data through the GraphQL API.
+- The user expires after 24 hours. Each request first soft-deletes expired throwaway users with their data; the `harddelete` command removes them for good later. Test users with no expiry, like the web client's, are never deleted.
 
-It refuses to run unless `ENV=development`. On staging, create the users and mint tokens in Django admin instead (Users → select the user → "Mint 1-year partner refresh token"); seeded sites aren't set up there yet.
+The endpoint only exists when `ENV=development` and `E2E_FACTORY_SECRET` is set; otherwise the route isn't registered. It never takes an email, so it can't be used to get tokens for an existing account.
+
+To set it up locally, generate a secret with `openssl rand -hex 32`, set `E2E_FACTORY_SECRET` to it in both the backend's and the mobile client's secrets `.env` files, then restart the backend.

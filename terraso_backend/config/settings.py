@@ -337,6 +337,9 @@ JWT_REFRESH_EXP_DELTA_SECONDS = config(
 )
 JWT_ISS = config("JWT_ISS", default="https://terraso.org")
 
+# Shared with mobile-client's E2E runner, which sends it to create throwaway test users; the endpoint only exists when this is set and ENV is development. See apps/e2e_tests/user_factory.py.
+E2E_FACTORY_SECRET = config("E2E_FACTORY_SECRET", default="")
+
 # PostHog product analytics (server-side event capture). Disabled by default;
 # fully a no-op unless POSTHOG_ENABLED is true AND POSTHOG_API_KEY is set, so
 # dev/test/CI never emit. Uses the same project key as the mobile client so
