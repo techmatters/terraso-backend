@@ -1,18 +1,8 @@
-# E2E Test users
-
-# Define a test user
-
-Go to the admin interface to `/admin/e2e_tests/testuser/` to define a test user.
-
-# Generate a token
-
-```bash
-make generate-test-token email="[test user email]"
-```
-
 # Mobile E2E throwaway users
 
-The mobile app's Maestro tests don't share test users. Each test asks the backend for a new, empty user and signs in as it, so tests can't affect each other and can run in parallel (see mobile-client's `dev-client/e2e/README.md`).
+To set up for local mobile E2E tests, run `npm run e2e:setup` from mobile-client's `dev-client` directory, then restart the backend. It puts the same random `E2E_FACTORY_SECRET` in `~/secrets/terraso-backend/.env` and `~/secrets/terraso-mobile-client/.env`, without printing it. (To do it by hand instead, generate a secret with `openssl rand -hex 32` and set `E2E_FACTORY_SECRET` to it in both files. Each developer makes their own; it only has to match between their two files.)
+
+The mobile app's Maestro tests don't share test users. Each test asks the backend for a new, empty user and signs in as it, so tests can't affect each other (see mobile-client's `dev-client/e2e/README.md`).
 
 `POST /e2e/users`, with the header `X-E2E-Secret: <E2E_FACTORY_SECRET>` and an optional JSON body `{"label": "<test name>"}`, returns `{"id", "email", "access_token", "refresh_token"}`:
 
@@ -21,5 +11,3 @@ The mobile app's Maestro tests don't share test users. Each test asks the backen
 - The user expires after 24 hours. Each request first soft-deletes expired throwaway users with their data; the `harddelete` command removes them for good later. Test users with no expiry, like the web client's, are never deleted.
 
 The endpoint only exists when `ENV=development` and `E2E_FACTORY_SECRET` is set; otherwise the route isn't registered. It never takes an email, so it can't be used to get tokens for an existing account.
-
-To set it up locally, generate a secret with `openssl rand -hex 32`, set `E2E_FACTORY_SECRET` to it in both the backend's and the mobile client's secrets `.env` files, then restart the backend.
