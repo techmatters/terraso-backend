@@ -210,8 +210,6 @@ class StoryMapUpdateView(AuthenticationRequiredMixin, FormView):
             return JsonResponse({"errors": [{"message": [asdict(error_message)]}]}, status=400)
 
         story_map.configuration = handle_config_media(new_config, story_map, request)
-        if publish:
-            story_map.published_configuration = story_map.configuration
 
         entry_form = StoryMapForm(data=story_map.to_dict())
 
@@ -226,20 +224,12 @@ class StoryMapUpdateView(AuthenticationRequiredMixin, FormView):
             # the public slug while this draft's media was being processed.
             with transaction.atomic():
                 current = StoryMap.objects.select_for_update().get(pk=story_map.pk)
-                current.title = story_map.title
-                current.configuration = story_map.configuration
-                update_fields = ["title", "configuration", "updated_at"]
-                update_slug = current.should_update_slug(publish=publish)
-                if update_slug:
-                    update_fields.append("slug")
-                if publish:
-                    current.is_published = True
-                    current.published_at = story_map.published_at
-                    current.published_configuration = story_map.published_configuration
-                    update_fields.extend(
-                        ["is_published", "published_at", "published_configuration"]
-                    )
-                current.save(update_fields=update_fields, update_slug=update_slug)
+                current.save_revision(
+                    title=story_map.title,
+                    configuration=story_map.configuration,
+                    publish=publish,
+                    published_at=story_map.published_at,
+                )
                 story_map = current
         except IntegrityError as exc:
             return handle_integrity_error(exc)

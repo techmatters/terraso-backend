@@ -487,13 +487,13 @@ def test_draft_save_cannot_overwrite_slug_of_concurrent_publication(logged_clien
     url = reverse("story_map:update")
 
     def publish_during_save(config, instance, request):
-        with patch("apps.story_map.views.handle_config_media", return_value={"chapters": []}):
+        with patch("apps.story_map.views.handle_config_media", side_effect=lambda config, *_: config):
             response = logged_client.post(
                 url,
                 data={
                     "id": story_map.pk,
                     "title": "Public title",
-                    "configuration": '{"chapters": []}',
+                    "configuration": '{"title": "Public title", "chapters": []}',
                     "publish": "true",
                 },
             )
@@ -506,15 +506,19 @@ def test_draft_save_cannot_overwrite_slug_of_concurrent_publication(logged_clien
             data={
                 "id": story_map.pk,
                 "title": "Private draft",
-                "configuration": '{"chapters": []}',
+                "configuration": '{"title": "Private draft", "chapters": []}',
                 "publish": "false",
             },
         )
+    assert response.status_code == 201
     assert response.json()["slug"] == "public-title"
     story_map.refresh_from_db()
     assert story_map.is_published
     assert story_map.slug == "public-title"
     assert story_map.title == "Private draft"
+    assert story_map.configuration["title"] == "Private draft"
+    assert story_map.published_configuration["title"] == "Public title"
+    assert story_map.published_at is not None
 
 
 def test_publishing_conflicting_slug_and_id_fails_without_changing_story(logged_client, users):

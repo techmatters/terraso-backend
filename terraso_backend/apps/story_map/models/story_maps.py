@@ -68,6 +68,20 @@ class StoryMap(SlugModel):
             not self.is_published and self.published_configuration is None
         )
 
+    def save_revision(self, *, title, configuration, publish, published_at):
+        update_slug = self.should_update_slug(publish=publish)
+        self.title = title
+        self.configuration = configuration
+        update_fields = ["title", "configuration", "updated_at"]
+        if update_slug:
+            update_fields.append("slug")
+        if publish:
+            self.is_published = True
+            self.published_at = published_at
+            self.published_configuration = configuration
+            update_fields.extend(["is_published", "published_at", "published_configuration"])
+        self.save(update_fields=update_fields, update_slug=update_slug)
+
     def save(self, *args, update_slug=None, **kwargs):
         update_fields = kwargs.get("update_fields")
         if update_slug is None:
