@@ -487,7 +487,9 @@ def test_draft_save_cannot_overwrite_slug_of_concurrent_publication(logged_clien
     url = reverse("story_map:update")
 
     def publish_during_save(config, instance, request):
-        with patch("apps.story_map.views.handle_config_media", side_effect=lambda config, *_: config):
+        with patch(
+            "apps.story_map.views.handle_config_media", side_effect=lambda config, *_: config
+        ):
             response = logged_client.post(
                 url,
                 data={

@@ -64,8 +64,10 @@ class StoryMap(SlugModel):
         }
 
     def should_update_slug(self, *, publish=False):
-        return publish or self._state.adding or (
-            not self.is_published and self.published_configuration is None
+        return (
+            publish
+            or self._state.adding
+            or (not self.is_published and self.published_configuration is None)
         )
 
     def save_revision(self, *, title, configuration, publish, published_at):
