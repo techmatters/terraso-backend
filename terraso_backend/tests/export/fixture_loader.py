@@ -28,6 +28,7 @@ from pathlib import Path
 from apps.core.models import User
 from apps.export.fetch_data import cache_soil_id
 from apps.project_management.models import Project, Site, SiteNote
+from apps.soil_id.graphql.soil_data.color_types import route_and_coerce_color_fields
 from apps.soil_id.models import (
     DepthDependentSoilData,
     ProjectDepthInterval,
@@ -225,18 +226,24 @@ def load_site_from_raw_json(site_data, owner, synthetic_project=None):
             interval_start = interval.get("start")
             interval_end = interval.get("end")
 
+            # Legacy color is a computed manual-wins view now, so route the
+            # fixture's color into the dual slots the same way the mutations do.
+            color_fields = {
+                "color_hue": dd_data.get("colorHue"),
+                "color_value": dd_data.get("colorValue"),
+                "color_chroma": dd_data.get("colorChroma"),
+                "color_photo_used": dd_data.get("colorPhotoUsed"),
+            }
+            route_and_coerce_color_fields(color_fields)
             DepthDependentSoilData.objects.create(
                 soil_data=soil_data,
                 depth_interval_start=interval_start,
                 depth_interval_end=interval_end,
                 texture=dd_data.get("texture"),
                 rock_fragment_volume=dd_data.get("rockFragmentVolume"),
-                color_hue=dd_data.get("colorHue"),
-                color_value=dd_data.get("colorValue"),
-                color_chroma=dd_data.get("colorChroma"),
-                color_photo_used=dd_data.get("colorPhotoUsed"),
                 color_photo_soil_condition=dd_data.get("colorPhotoSoilCondition"),
                 color_photo_lighting_condition=dd_data.get("colorPhotoLightingCondition"),
+                **color_fields,
             )
 
     # Create SoilMetadata

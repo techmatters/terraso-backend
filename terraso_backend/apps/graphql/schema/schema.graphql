@@ -1434,6 +1434,21 @@ type DepthDependentSoilDataNode {
   colorPhotoUsed: Boolean
   colorPhotoSoilCondition: SoilIdDepthDependentSoilDataColorPhotoSoilConditionChoices
   colorPhotoLightingCondition: SoilIdDepthDependentSoilDataColorPhotoLightingConditionChoices
+  colorManualHue: Float
+  colorManualValue: Float
+  colorManualChroma: Float
+  colorImageHue: Float
+  colorImageValue: Float
+  colorImageChroma: Float
+  colorReferenceSample: LinearRgb
+  colorSoilSample: LinearRgb
+  colorReferenceRoi: Roi
+  colorSoilRoi: Roi
+  colorExcludedBucketsRef: [LinearRgb]
+  colorExcludedBucketsSoil: [LinearRgb]
+  colorImageJpegUploaded: DateTime
+  colorImageRawUploaded: DateTime
+  colorReferenceCardId: String
   conductivity: Decimal
   conductivityTest: SoilIdDepthDependentSoilDataConductivityTestChoices
   conductivityUnit: SoilIdDepthDependentSoilDataConductivityUnitChoices
@@ -1467,6 +1482,21 @@ enum SoilIdDepthDependentSoilDataColorPhotoLightingConditionChoices {
 
   """Uneven"""
   UNEVEN
+}
+
+"""A linear-sRGB color, each channel 0..1."""
+type LinearRgb {
+  r: Float!
+  g: Float!
+  b: Float!
+}
+
+"""A fractional region of interest, each component 0..1."""
+type Roi {
+  x: Float!
+  y: Float!
+  w: Float!
+  h: Float!
 }
 
 """The `Decimal` scalar type represents a python Decimal."""
@@ -1797,6 +1827,27 @@ type Mutations {
   pushUserData(input: UserDataPushInput!): UserDataPushPayload!
   updateSoilDataDepthInterval(input: SoilDataUpdateDepthIntervalMutationInput!): SoilDataUpdateDepthIntervalMutationPayload! @deprecated(reason: "Use push_user_data instead.")
   deleteSoilDataDepthInterval(input: SoilDataDeleteDepthIntervalMutationInput!): SoilDataDeleteDepthIntervalMutationPayload! @deprecated(reason: "Use push_user_data instead.")
+
+  """
+  Mint a short-lived presigned S3 PUT URL for a soil image.
+  
+  Phase 1 of the site+depth image feature: the client requests a URL here
+  (authorized against the site), then PUTs the image bytes directly to S3 —
+  they never transit the backend. The returned ``object_key`` encodes site +
+  depth, so uploaded images are findable by S3 prefix without any database
+  record. Recording the key in the database (to list images later) is a
+  tentative follow-up and is intentionally not done here yet.
+  """
+  requestSoilImageUploadUrl(input: SoilImageUploadUrlRequestInput!): SoilImageUploadUrlRequestPayload!
+
+  """
+  Mint a short-lived presigned S3 GET URL for a previously uploaded image.
+  
+  Looks up the image at the (site, depth, name) slot and returns a time-limited
+  download URL plus its expiry. If no image exists at that slot, both fields are
+  null (not an error) so the client can treat it as "no image yet".
+  """
+  requestSoilImageDownloadUrl(input: SoilImageDownloadUrlRequestInput!): SoilImageDownloadUrlRequestPayload!
   updateSoilMetadata(input: SoilMetadataUpdateMutationInput!): SoilMetadataUpdateMutationPayload! @deprecated(reason: "Use push_user_data instead.")
   updateProjectSoilSettings(input: ProjectSoilSettingsUpdateMutationInput!): ProjectSoilSettingsUpdateMutationPayload!
   updateProjectSoilSettingsDepthInterval(input: ProjectSoilSettingsUpdateDepthIntervalMutationInput!): ProjectSoilSettingsUpdateDepthIntervalMutationPayload!
@@ -2404,6 +2455,21 @@ input DepthDependentSoilDataUpdateMutationInput {
   colorValue: Float
   colorChroma: Float
   colorPhotoUsed: Boolean
+  colorManualHue: Float
+  colorManualValue: Float
+  colorManualChroma: Float
+  colorImageHue: Float
+  colorImageValue: Float
+  colorImageChroma: Float
+  colorReferenceSample: LinearRgbInput = null
+  colorSoilSample: LinearRgbInput = null
+  colorReferenceRoi: RoiInput = null
+  colorSoilRoi: RoiInput = null
+  colorExcludedBucketsRef: [LinearRgbInput]
+  colorExcludedBucketsSoil: [LinearRgbInput]
+  colorImageJpegUploaded: DateTime
+  colorImageRawUploaded: DateTime
+  colorReferenceCardId: String
   colorPhotoSoilCondition: SoilIdDepthDependentSoilDataColorPhotoSoilConditionChoices
   colorPhotoLightingCondition: SoilIdDepthDependentSoilDataColorPhotoLightingConditionChoices
   conductivity: Decimal
@@ -2421,6 +2487,19 @@ input DepthDependentSoilDataUpdateMutationInput {
   carbonates: SoilIdDepthDependentSoilDataCarbonatesChoices
   siteId: ID!
   clientMutationId: String
+}
+
+input LinearRgbInput {
+  r: Float!
+  g: Float!
+  b: Float!
+}
+
+input RoiInput {
+  x: Float!
+  y: Float!
+  w: Float!
+  h: Float!
 }
 
 type SoilDataPushPayload {
@@ -2494,6 +2573,21 @@ input SoilDataPushInputDepthDependentData {
   colorValue: Float
   colorChroma: Float
   colorPhotoUsed: Boolean
+  colorManualHue: Float
+  colorManualValue: Float
+  colorManualChroma: Float
+  colorImageHue: Float
+  colorImageValue: Float
+  colorImageChroma: Float
+  colorReferenceSample: LinearRgbInput = null
+  colorSoilSample: LinearRgbInput = null
+  colorReferenceRoi: RoiInput = null
+  colorSoilRoi: RoiInput = null
+  colorExcludedBucketsRef: [LinearRgbInput]
+  colorExcludedBucketsSoil: [LinearRgbInput]
+  colorImageJpegUploaded: DateTime
+  colorImageRawUploaded: DateTime
+  colorReferenceCardId: String
   colorPhotoSoilCondition: SoilIdDepthDependentSoilDataColorPhotoSoilConditionChoices
   colorPhotoLightingCondition: SoilIdDepthDependentSoilDataColorPhotoLightingConditionChoices
   conductivity: Decimal
@@ -2656,6 +2750,52 @@ type SoilDataDeleteDepthIntervalMutationPayload {
 input SoilDataDeleteDepthIntervalMutationInput {
   siteId: ID!
   depthInterval: DepthIntervalInput!
+  clientMutationId: String
+}
+
+"""
+Mint a short-lived presigned S3 PUT URL for a soil image.
+
+Phase 1 of the site+depth image feature: the client requests a URL here
+(authorized against the site), then PUTs the image bytes directly to S3 —
+they never transit the backend. The returned ``object_key`` encodes site +
+depth, so uploaded images are findable by S3 prefix without any database
+record. Recording the key in the database (to list images later) is a
+tentative follow-up and is intentionally not done here yet.
+"""
+type SoilImageUploadUrlRequestPayload {
+  errors: GenericScalar
+  uploadUrl: String
+  objectKey: String
+  clientMutationId: String
+}
+
+input SoilImageUploadUrlRequestInput {
+  siteId: ID!
+  depthInterval: DepthIntervalInput!
+  contentType: String!
+  name: String!
+  clientMutationId: String
+}
+
+"""
+Mint a short-lived presigned S3 GET URL for a previously uploaded image.
+
+Looks up the image at the (site, depth, name) slot and returns a time-limited
+download URL plus its expiry. If no image exists at that slot, both fields are
+null (not an error) so the client can treat it as "no image yet".
+"""
+type SoilImageDownloadUrlRequestPayload {
+  errors: GenericScalar
+  downloadUrl: String
+  expiresAt: DateTime
+  clientMutationId: String
+}
+
+input SoilImageDownloadUrlRequestInput {
+  siteId: ID!
+  depthInterval: DepthIntervalInput!
+  name: String!
   clientMutationId: String
 }
 
