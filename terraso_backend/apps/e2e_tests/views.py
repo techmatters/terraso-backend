@@ -23,9 +23,22 @@ from apps.e2e_tests import user_factory
 SECRET_HEADER = "X-E2E-Secret"
 
 
-class ThrowawayUserView(View):
-    """POST: creates a throwaway user for one E2E test and returns its tokens. Optional JSON body: {"label": "<test name>"}."""
+class InvalidBody(Exception):
+    pass
 
+
+def parse_label(body: bytes) -> str:
+    try:
+        data = json.loads(body or "{}")
+    except json.JSONDecodeError:
+        raise InvalidBody("The body must be JSON")
+    label = data.get("label", "") if isinstance(data, dict) else None
+    if not isinstance(label, str):
+        raise InvalidBody("label must be a string")
+    return label
+
+
+class ThrowawayUserView(View):
     def post(self, request, *args, **kwargs):
         # The route is only registered when enabled; checking again guards against the URL config and settings disagreeing.
         if not user_factory.is_enabled():
@@ -34,12 +47,9 @@ class ThrowawayUserView(View):
             return JsonResponse({"error": f"Missing or wrong {SECRET_HEADER} header"}, status=403)
 
         try:
-            body = json.loads(request.body or "{}")
-        except json.JSONDecodeError:
-            return JsonResponse({"error": "The body must be JSON"}, status=400)
-        label = body.get("label", "") if isinstance(body, dict) else None
-        if not isinstance(label, str):
-            return JsonResponse({"error": "label must be a string"}, status=400)
+            label = parse_label(request.body)
+        except InvalidBody as e:
+            return JsonResponse({"error": str(e)}, status=400)
 
         user_factory.delete_expired_users()
         created = user_factory.create_throwaway_user(label=label)

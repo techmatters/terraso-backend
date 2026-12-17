@@ -11,3 +11,12 @@ The mobile app's Maestro tests don't share test users. Each test asks the backen
 - The user expires after 24 hours. Each request first soft-deletes expired throwaway users with their data; the `harddelete` command removes them for good later. Test users with no expiry, like the web client's, are never deleted.
 
 The endpoint only exists when `ENV=development` and `E2E_FACTORY_SECRET` is set; otherwise the route isn't registered. It never takes an email, so it can't be used to get tokens for an existing account.
+
+# Web client: long-lived test users
+
+(Used by the `terraso-web-client-e2e` repo)
+Define a test user in the admin interface at `/admin/e2e_tests/testuser/`, leaving the expiry empty. Then generate a token for it:
+
+```bash
+make generate-test-token email="[test user email]"
+```

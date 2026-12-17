@@ -83,6 +83,6 @@ urlpatterns = [
     path("explain/", include("apps.explain.urls", namespace="explain")),
 ]
 
-# Test-only: lets mobile E2E tests create throwaway users. Left out entirely unless enabled, so production has no such route.
+# Test-only route, left out unless enabled; see docs/e2e_test_users.md.
 if e2e_user_factory_enabled():
     urlpatterns.append(path("e2e/", include("apps.e2e_tests.urls", namespace="e2e_tests")))

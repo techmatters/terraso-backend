@@ -28,6 +28,7 @@ from apps.core.models import User
 from apps.e2e_tests import user_factory
 from apps.e2e_tests.models import TestUser as E2ETestUser  # alias: pytest collects Test* names
 from apps.project_management.models import Site
+from apps.shared_data.models import DataEntry
 
 pytestmark = pytest.mark.django_db
 
@@ -59,7 +60,7 @@ def urls_with():
 
 
 @pytest.fixture
-def enabled(urls_with):
+def factory_enabled(urls_with):
     urls_with(ENV="development", E2E_FACTORY_SECRET=SECRET)
 
 
@@ -82,27 +83,27 @@ def test_route_does_not_exist_unless_development_with_secret(client, urls_with, 
 
 
 @pytest.mark.parametrize("secret", [None, "", "wrong-secret"])
-def test_rejects_missing_or_wrong_secret(client, enabled, secret):
+def test_rejects_missing_or_wrong_secret(client, factory_enabled, secret):
     response = _create(client, secret=secret)
 
     assert response.status_code == 403
     assert not User.objects.filter(test_user__isnull=False).exists()
 
 
-def test_only_accepts_post(client, enabled):
+def test_only_accepts_post(client, factory_enabled):
     response = client.get(URL, HTTP_X_E2E_SECRET=SECRET)
 
     assert response.status_code == 405
 
 
 @pytest.mark.parametrize("body", ["not json", '["a list"]', '{"label": 5}'])
-def test_rejects_bad_body(client, enabled, body):
-    response = client.post(URL, body, content_type="application/json", HTTP_X_E2E_SECRET=SECRET)
+def test_rejects_bad_body(client, factory_enabled, body):
+    response = _create(client, body)
 
     assert response.status_code == 400
 
 
-def test_creates_a_new_user_like_a_real_signup(client, enabled):
+def test_creates_a_new_user_like_a_real_signup(client, factory_enabled):
     response = _create(client, {"label": "create-site-from-map"})
 
     assert response.status_code == 201
@@ -120,13 +121,22 @@ def test_creates_a_new_user_like_a_real_signup(client, enabled):
     assert abs(expires_at - (timezone.now() + user_factory.USER_LIFETIME)) < timedelta(minutes=1)
 
 
-def test_each_request_makes_a_different_user(client, enabled):
+def test_cuts_a_long_label_to_fit_the_last_name(client, factory_enabled):
+    max_length = User._meta.get_field("last_name").max_length
+    label = "x" * (max_length + 10)
+
+    data = _create(client, {"label": label}).json()
+
+    assert User.objects.get(id=data["id"]).last_name == label[:max_length]
+
+
+def test_each_request_makes_a_different_user(client, factory_enabled):
     emails = {_create(client).json()["email"] for _ in range(3)}
 
     assert len(emails) == 3
 
 
-def test_ignores_an_email_in_the_request(client, enabled):
+def test_ignores_an_email_in_the_request(client, factory_enabled):
     """The most important rule: callers can't choose the account, so can't get tokens for a real user."""
     existing = mixer.blend(User, email="someone@example.com")
 
@@ -137,7 +147,7 @@ def test_ignores_an_email_in_the_request(client, enabled):
     assert JWTService().verify_refresh_token(data["refresh_token"])["sub"] == data["id"]
 
 
-def test_returned_tokens_work(client, enabled):
+def test_returned_tokens_work(client, factory_enabled):
     data = _create(client).json()
 
     access = JWTService().verify_access_token(data["access_token"])
@@ -154,14 +164,15 @@ def test_returned_tokens_work(client, enabled):
     assert JWTService().verify_access_token(exchanged.json()["access_token"])["sub"] == data["id"]
 
 
-def _throwaway_user(expires_in: timedelta) -> User:
+def _test_user(expires_in: timedelta | None) -> User:
     user = mixer.blend(User)
-    mixer.blend(E2ETestUser, user=user, expires_at=timezone.now() + expires_in)
+    expires_at = timezone.now() + expires_in if expires_in is not None else None
+    mixer.blend(E2ETestUser, user=user, expires_at=expires_at)
     return user
 
 
-def test_deletes_expired_throwaway_users_and_their_sites(client, enabled):
-    expired = _throwaway_user(timedelta(hours=-1))
+def test_deletes_expired_throwaway_users_and_their_sites(client, factory_enabled):
+    expired = _test_user(timedelta(hours=-1))
     site = mixer.blend(Site, owner=expired, project=None)
 
     _create(client)
@@ -172,10 +183,9 @@ def test_deletes_expired_throwaway_users_and_their_sites(client, enabled):
     assert User.objects.all_with_deleted().filter(id=expired.id).exists()
 
 
-def test_keeps_unexpired_and_long_lived_test_users(client, enabled):
-    unexpired = _throwaway_user(timedelta(hours=1))
-    long_lived = mixer.blend(User)
-    mixer.blend(E2ETestUser, user=long_lived, expires_at=None)
+def test_keeps_unexpired_and_long_lived_test_users(client, factory_enabled):
+    unexpired = _test_user(timedelta(hours=1))
+    long_lived = _test_user(expires_in=None)
     regular = mixer.blend(User)
 
     _create(client)
@@ -183,8 +193,26 @@ def test_keeps_unexpired_and_long_lived_test_users(client, enabled):
     assert User.objects.filter(id__in=[unexpired.id, long_lived.id, regular.id]).count() == 3
 
 
-def test_deleting_twice_does_not_fail(client, enabled):
-    _throwaway_user(timedelta(hours=-1))
+def test_deleting_twice_does_not_fail(client, factory_enabled):
+    _test_user(timedelta(hours=-1))
 
     assert user_factory.delete_expired_users() == 1
     assert user_factory.delete_expired_users() == 0
+
+
+def test_deletes_at_most_the_cap_per_request():
+    for _ in range(user_factory.MAX_USERS_DELETED_PER_REQUEST + 1):
+        _test_user(timedelta(hours=-1))
+
+    assert user_factory.delete_expired_users() == user_factory.MAX_USERS_DELETED_PER_REQUEST
+    assert user_factory.delete_expired_users() == 1
+
+
+def test_a_blocked_delete_does_not_fail_the_request(client, factory_enabled):
+    blocked = _test_user(timedelta(hours=-1))
+    mixer.blend(DataEntry, created_by=blocked)
+
+    response = _create(client)
+
+    assert response.status_code == 201
+    assert User.objects.filter(id=blocked.id).exists()

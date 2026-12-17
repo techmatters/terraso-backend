@@ -96,6 +96,7 @@ def turn_off_email_notifications(user: User):
 
 def delete_expired_users() -> int:
     """Soft-deletes throwaway users past their expiry, with their sites and projects; the harddelete command removes them for good later."""
+    # Blocked users aren't skipped, so if 20+ ever pile up, every request retries the same ones and cleanup stalls; unlikely, since mobile tests don't create the web data (currently the only data that blocks deletion), and `make show-deletion-blockers` shows what to remove by hand.
     expired = TestUser.objects.filter(expires_at__lt=timezone.now()).select_related("user")[
         :MAX_USERS_DELETED_PER_REQUEST
     ]

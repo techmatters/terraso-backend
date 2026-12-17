@@ -47,7 +47,6 @@ User = get_user_model()
 
 
 def set_default_preferences(user):
-    """Gives a newly created user the preferences every new account starts with."""
     for notification_key in USER_PREFS_KEYS:
         default_val = "true"
         if notification_key == USER_PREFS_KEY_LANGUAGE:
