@@ -27,6 +27,8 @@ class TestUser(BaseModel):
     updated_at = models.DateTimeField(auto_now=True)
     enabled = models.BooleanField(default=True)
     user = models.ForeignKey(User, on_delete=models.CASCADE, null=False, related_name="test_user")
+    # Set only for throwaway users made by the E2E user factory, which deletes them after this time; long-lived test users (e.g. the web client's) leave it empty and are never deleted.
+    expires_at = models.DateTimeField(null=True, blank=True)
 
     def __str__(self):
         return self.user.email

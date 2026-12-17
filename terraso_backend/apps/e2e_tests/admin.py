@@ -20,4 +20,4 @@ from .models import TestUser
 
 @admin.register(TestUser)
 class TestUserAdmin(admin.ModelAdmin):
-    list_display = ("id", "enabled", "user")
+    list_display = ("id", "enabled", "user", "expires_at")
