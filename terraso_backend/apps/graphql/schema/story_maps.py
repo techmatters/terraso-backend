@@ -31,13 +31,14 @@ from .constants import MutationTypes
 logger = structlog.get_logger(__name__)
 
 
-def _resolve_configuration(story_map, info, field):
-    is_owner = story_map.created_by == info.context.user
-    is_approved_member = story_map.membership_list and story_map.membership_list.is_approved_member(
-        info.context.user
+def _can_access_draft(story_map, user):
+    return story_map.created_by == user or (
+        story_map.membership_list and story_map.membership_list.is_approved_member(user)
     )
 
-    if not is_owner and not is_approved_member:
+
+def _resolve_configuration(story_map, info, field):
+    if not _can_access_draft(story_map, info.context.user):
         if field == "configuration" or not story_map.is_published:
             return None
 
@@ -112,6 +113,14 @@ class StoryMapNode(DjangoObjectType):
         filterset_class = StoryMapFilterSet
         interfaces = (relay.Node,)
         connection_class = TerrasoConnection
+
+    def resolve_title(self, info):
+        if _can_access_draft(self, info.context.user):
+            return self.title
+
+        snapshot = self.published_configuration if self.is_published else None
+        title = snapshot.get("title") if isinstance(snapshot, dict) else None
+        return title if isinstance(title, str) else ""
 
     def resolve_configuration(self, info):
         if info.context.user.is_anonymous:

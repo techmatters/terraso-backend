@@ -139,6 +139,7 @@ def test_configuration_access_respects_membership(
         created_by=users[0] if access == "owner" else users[1],
         membership_list=membership_list,
         story_map_id="access01",
+        title="Private draft",
         is_published=is_published,
         configuration={"title": "Private draft", "featuredImage": {"url": "draft-key"}},
         published_configuration={
@@ -150,7 +151,7 @@ def test_configuration_access_respects_membership(
     query = """
         query Access($id: String!) {
           storyMaps(storyMapId: $id) {
-            edges { node { configuration publishedConfiguration } }
+            edges { node { title configuration publishedConfiguration } }
           }
         }
     """
@@ -164,6 +165,9 @@ def test_configuration_access_respects_membership(
 
     node = edges[0]["node"]
     can_edit = access in ("owner", "approved")
+    assert node["title"] == (
+        "Private draft" if can_edit else "Public snapshot" if is_published else ""
+    )
     if can_edit:
         assert json.loads(node["configuration"])["title"] == "Private draft"
     else:
@@ -175,6 +179,27 @@ def test_configuration_access_respects_membership(
     signed_keys = [call.args[0] for call in signed_url.call_args_list]
     assert ("draft-key" in signed_keys) == can_edit
     assert ("public-key" in signed_keys) == (is_published or can_edit)
+
+
+@pytest.mark.parametrize("snapshot", [None, {}, {"title": None}, {"title": 123}, "invalid"])
+@pytest.mark.parametrize("anonymous", [True, False])
+@pytest.mark.parametrize("ownerless", [True, False])
+def test_public_title_does_not_reveal_draft_when_snapshot_has_no_title(
+    client_query, client_query_no_token, users, snapshot, anonymous, ownerless
+):
+    story_map = mixer.blend(
+        StoryMap,
+        created_by=None if ownerless else users[1],
+        title="Private draft",
+        configuration={"title": "Private draft"},
+        published_configuration=snapshot,
+        is_published=True,
+    )
+    query = "query($id: ID!) { storyMap(id: $id) { title } }"
+    query_as_user = client_query_no_token if anonymous else client_query
+    body = query_as_user(query, variables={"id": str(story_map.pk)}).json()
+    assert "errors" not in body
+    assert body["data"]["storyMap"]["title"] == ""
 
 
 def test_public_slug_lookup_stays_on_published_version_until_republication(
