@@ -31,14 +31,16 @@ from .constants import MutationTypes
 logger = structlog.get_logger(__name__)
 
 
-def _resolve_configuration(story_map, info, field):
-    is_owner = story_map.created_by == info.context.user
-    is_approved_member = story_map.membership_list and story_map.membership_list.is_approved_member(
-        info.context.user
+def _can_access_draft(story_map, user):
+    return story_map.created_by == user or (
+        story_map.membership_list and story_map.membership_list.is_approved_member(user)
     )
 
-    if not story_map.is_published and not is_owner and not is_approved_member:
-        return None
+
+def _resolve_configuration(story_map, info, field):
+    if not _can_access_draft(story_map, info.context.user):
+        if field == "configuration" or not story_map.is_published:
+            return None
 
     config = getattr(story_map, field)
 
@@ -60,6 +62,14 @@ class StoryMapFilterSet(django_filters.FilterSet):
             "story_map_id": ["exact"],
             "featured": ["exact"],
         }
+
+    def filter_queryset(self, queryset):
+        queryset = super().filter_queryset(queryset)
+        # django-filter treats an empty string as an omitted filter; here it is
+        # a valid part of a Story Map's public identity.
+        if self.data.get("slug") == "":
+            queryset = queryset.filter(slug="")
+        return queryset
 
     def filter_memberships_user_email_not(self, queryset, name, value):
         return queryset.exclude(
@@ -104,6 +114,14 @@ class StoryMapNode(DjangoObjectType):
         interfaces = (relay.Node,)
         connection_class = TerrasoConnection
 
+    def resolve_title(self, info):
+        if _can_access_draft(self, info.context.user):
+            return self.title
+
+        snapshot = self.published_configuration if self.is_published else None
+        title = snapshot.get("title") if isinstance(snapshot, dict) else None
+        return title if isinstance(title, str) else ""
+
     def resolve_configuration(self, info):
         if info.context.user.is_anonymous:
             return None
@@ -135,6 +153,9 @@ class StoryMapNode(DjangoObjectType):
 
 
 def get_visible_story_maps_queryset(queryset, info):
+    if info.context.user.is_anonymous:
+        return queryset.filter(is_published=True)
+
     user_pk = getattr(info.context.user, "pk", False)
 
     base_query = Q(is_published=True) | Q(created_by=user_pk)
