@@ -495,8 +495,5 @@ def test_story_map_approve_membership_with_token_for_registered_user_fails_due_u
     error_result = json_response["data"]["approveStoryMapMembershipToken"]["errors"][0]["message"]
     json_error = json.loads(error_result)
     assert json_error[0]["code"] == "update_not_allowed"
-    assert (
-        json_response["data"]["approveStoryMapMembershipToken"]["storyMap"]["title"]
-        == story_maps[0].title
-    )
+    assert json_response["data"]["approveStoryMapMembershipToken"]["storyMap"]["title"] == ""
     assert json_response["data"]["approveStoryMapMembershipToken"]["storyMap"]["id"] == ""
