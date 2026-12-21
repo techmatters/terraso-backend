@@ -20,7 +20,7 @@ import uuid
 from django.conf import settings
 from django.core.files.base import ContentFile
 
-from .s3 import ProfileImageStorage
+from .s3 import ProfileImageStorage, SoilImageStorage
 
 
 class UploadService:
@@ -124,6 +124,78 @@ class ProfileImageService(UploadService):
 
 
 profile_image_upload_service = ProfileImageService()
+
+
+class SoilImageService(UploadService):
+    """Presigned direct-to-S3 uploads for soil images tied to a site + depth.
+
+    Unlike the other upload services, the client PUTs bytes straight to S3 using
+    a short-lived presigned URL minted here — the bytes never pass through the
+    backend (important for large DNG files). The object key encodes the site and
+    depth interval so images are findable by S3 prefix even before any database
+    record exists.
+    """
+
+    storage = SoilImageStorage()
+    # Soil images are served back via time-limited signed URLs (get_signed_url),
+    # not a permanent public base URL, so base_url is unused here.
+    base_url = ""
+
+    def build_object_key(self, site_id, depth_start, depth_end, name, extension):
+        # Deterministic key: (site, depth, name) identifies one image slot, so a
+        # re-upload with the same name overwrites the previous image. The client
+        # can compute this path up front without a round-trip to the backend.
+        return f"soil-images/{site_id}/{depth_start}-{depth_end}/{name}{extension}"
+
+    def create_presigned_put_url(self, object_key, content_type, expiration=None):
+        """Mint a presigned S3 PUT URL for ``object_key``.
+
+        The URL binds ``content_type``; the client must send a matching
+        Content-Type header on its PUT or S3 rejects the upload with
+        SignatureDoesNotMatch.
+        """
+        if expiration is None:
+            expiration = settings.SOIL_IMAGE_UPLOAD_URL_EXPIRATION
+        client = self.storage.connection.meta.client
+        return client.generate_presigned_url(
+            "put_object",
+            Params={
+                "Bucket": self.storage.bucket_name,
+                "Key": object_key,
+                "ContentType": content_type,
+            },
+            ExpiresIn=expiration,
+        )
+
+    def slot_prefix(self, site_id, depth_start, depth_end, name):
+        # Prefix matching the stored "{name}.{ext}" object for a slot. The
+        # trailing dot keeps e.g. name="main" from matching "main-jpeg.jpg".
+        return f"soil-images/{site_id}/{depth_start}-{depth_end}/{name}."
+
+    def find_object_key(self, prefix):
+        """Return the S3 key of the object at ``prefix`` (the slot), or None.
+
+        Deterministic keys mean a slot holds at most one object; if several
+        match (e.g. same name uploaded under two extensions), the first is used.
+        """
+        client = self.storage.connection.meta.client
+        response = client.list_objects_v2(Bucket=self.storage.bucket_name, Prefix=prefix, MaxKeys=1)
+        contents = response.get("Contents") or []
+        return contents[0]["Key"] if contents else None
+
+    def create_presigned_get_url(self, object_key, expiration=None):
+        """Mint a presigned S3 GET (download) URL for ``object_key``."""
+        if expiration is None:
+            expiration = settings.SOIL_IMAGE_DOWNLOAD_URL_EXPIRATION
+        client = self.storage.connection.meta.client
+        return client.generate_presigned_url(
+            "get_object",
+            Params={"Bucket": self.storage.bucket_name, "Key": object_key},
+            ExpiresIn=expiration,
+        )
+
+
+soil_image_upload_service = SoilImageService()
 
 
 def build_profile_image_url(stored_value):
