@@ -48,8 +48,8 @@ class ThrowawayUserView(View):
 
         try:
             label = parse_label(request.body)
-        except InvalidBody as e:
-            return JsonResponse({"error": str(e)}, status=400)
+        except InvalidBody:
+            return JsonResponse({"error": "Invalid request body"}, status=400)
 
         user_factory.delete_expired_users()
         created = user_factory.create_throwaway_user(label=label)
