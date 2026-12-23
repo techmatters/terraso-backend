@@ -18,6 +18,8 @@ from django.conf import settings
 from django.contrib import admin
 from django.urls import include, path
 
+from apps.e2e_tests.user_factory import is_enabled as e2e_user_factory_enabled
+
 # OAuth2 provider endpoints
 oauth2_endpoint_views = [
     path("authorize/", oauth2_views.AuthorizationView.as_view(), name="authorize"),
@@ -80,3 +82,7 @@ urlpatterns = [
     path("export/", include("apps.export.urls", namespace="export")),
     path("explain/", include("apps.explain.urls", namespace="explain")),
 ]
+
+# Test-only route, left out unless enabled; see docs/e2e_test_users.md.
+if e2e_user_factory_enabled():
+    urlpatterns.append(path("e2e/", include("apps.e2e_tests.urls", namespace="e2e_tests")))
