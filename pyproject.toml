@@ -5,55 +5,55 @@ version = "1.0"
 license = { file = "LICENSE" }
 requires-python = ">=3.13"
 dependencies = [
-    "boto3==1.43.116",
+    "boto3==1.44.10",
     # floor to keep the eMudhra-compromised intermediates untrusted
-    "certifi==2026.10.23",
+    "certifi==2026.11.20",
     "dj-database-url==3.1.2",
-    "django==6.1.2",
+    "django==6.1.3",
     "django-cors-headers==4.9.0",
     "django-dirtyfields==1.9.9",
     "django-filter==26.2",
     "django-naomi==0.8",
     "django-oauth-toolkit==3.4.1",
     "django-safedelete==1.5.0",
-    "django-ses==4.8.2",
+    "django-ses==4.9.1",
     "django-storages==1.14.6",
-    "django-structlog==10.1.0",
+    "django-structlog==11.0.0",
     "fiona==1.10.1",
     "gdal==3.11.3",
     "geopandas==1.2.0",
     "graphene-django==3.2.3",
-    "gunicorn==26.2.0",
+    "gunicorn==27.0.1",
     "httpx==0.28.1",
     "openpyxl==3.1.5",
-    "pandas==3.0.6",
+    "pandas==3.1.1",
     "pillow==13.0.0",
-    "posthog==7.73.2",
+    "posthog==8.2.2",
     "prettyconf==3.0.1",
-    "psycopg==3.3.6",
+    "psycopg==3.3.9",
     "pyjwt[crypto]==2.15.1",
     "pyproj==3.8.0",
     "python-magic==0.4.27",
     "requests==2.34.2",
     "rules==3.5",
-    "sentry-sdk[django]==2.72.0",
+    "sentry-sdk==3.0.0",
     "shapely==2.2.0",
     "soil-id",
 ]
 
 [dependency-groups]
-lint = ["ruff==0.17.1"]
+lint = ["ruff==0.17.6"]
 dev = [
     { include-group = "lint" },
-    "deepdiff==9.1.0",
+    "deepdiff==9.2.1",
     "freezegun==1.5.5",
-    "gdown==6.4.2",
+    "gdown==6.5.2",
     "ipdb==0.13.13",
-    "jsonpath-ng==1.12.0",
+    "jsonpath-ng==1.16.0",
     "mixer==7.2.2",
-    "moto==5.2.4",
+    "moto==5.2.6",
     "pre-commit==4.7.0",
-    "pytest==9.1.1",
+    "pytest==9.2.0",
     "pytest-cov==7.1.0",
     "pytest-django==4.14.0",
     "respx==0.23.1",
@@ -69,7 +69,7 @@ required-version = ">=0.13.10"
 [tool.ruff]
 exclude = ["migrations"]
 line-length = 100
-required-version = "==0.17.1"
+required-version = "==0.17.6"
 
 [tool.ruff.lint.isort]
 known-first-party = ["apps"]
