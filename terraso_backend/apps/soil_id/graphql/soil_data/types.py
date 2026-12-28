@@ -16,6 +16,7 @@
 
 import graphene
 
+from apps.soil_id.graphql.soil_data.color_types import LinearRgbInput, RoiInput
 from apps.soil_id.graphql.soil_data.queries import (
     DepthDependentSoilDataNode,
     SoilDataNode,
@@ -62,10 +63,28 @@ class SoilDataDepthDependentInputs:
     texture = DepthDependentSoilDataNode.texture_enum()
     clay_percent = graphene.Int()
     rock_fragment_volume = DepthDependentSoilDataNode.rock_fragment_volume_enum()
+    # Legacy color inputs (old clients). Routed into color_manual_* / color_image_*
+    # per color_photo_used by route_and_coerce_color_fields; never stored directly.
     color_hue = graphene.Float()
     color_value = graphene.Float()
     color_chroma = graphene.Float()
     color_photo_used = graphene.Boolean()
+    # Dual-color + session-restore inputs (new clients, §2c/§2d).
+    color_manual_hue = graphene.Float()
+    color_manual_value = graphene.Float()
+    color_manual_chroma = graphene.Float()
+    color_image_hue = graphene.Float()
+    color_image_value = graphene.Float()
+    color_image_chroma = graphene.Float()
+    color_reference_sample = graphene.Field(LinearRgbInput)
+    color_soil_sample = graphene.Field(LinearRgbInput)
+    color_reference_roi = graphene.Field(RoiInput)
+    color_soil_roi = graphene.Field(RoiInput)
+    color_excluded_buckets_ref = graphene.List(LinearRgbInput)
+    color_excluded_buckets_soil = graphene.List(LinearRgbInput)
+    color_image_jpeg_uploaded = graphene.DateTime()
+    color_image_raw_uploaded = graphene.DateTime()
+    color_reference_card_id = graphene.String()
     color_photo_soil_condition = DepthDependentSoilDataNode.color_photo_soil_condition_enum()
     color_photo_lighting_condition = (
         DepthDependentSoilDataNode.color_photo_lighting_condition_enum()

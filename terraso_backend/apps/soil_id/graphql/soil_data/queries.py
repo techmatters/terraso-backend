@@ -19,6 +19,7 @@ from graphene_django import DjangoObjectType
 
 from apps.graphql.schema.commons import data_model_excluded_fields
 from apps.graphql.schema.sites import SiteNode
+from apps.soil_id.graphql.soil_data.color_types import LinearRgb, Roi
 from apps.soil_id.graphql.types import DepthInterval
 from apps.soil_id.models.depth_dependent_soil_data import DepthDependentSoilData
 from apps.soil_id.models.soil_data import SoilData, SoilDataDepthInterval
@@ -106,8 +107,28 @@ class DepthDependentSoilDataNode(DjangoObjectType):
     site = graphene.Field(SiteNode, source="soil_data__site", required=True)
     depth_interval = graphene.Field(DepthInterval, required=True)
 
+    # Legacy color fields: now a COMPUTED manual-wins view over the dual slots
+    # (§2d), not stored columns. The underlying legacy columns are excluded from
+    # auto-exposure below and resolved from the model's derived_* properties.
+    color_hue = graphene.Float()
+    color_value = graphene.Float()
+    color_chroma = graphene.Float()
+    color_photo_used = graphene.Boolean()
+
+    # Compound restore fields, stored as JSON but exposed as typed objects.
+    color_reference_sample = graphene.Field(LinearRgb)
+    color_soil_sample = graphene.Field(LinearRgb)
+    color_reference_roi = graphene.Field(Roi)
+    color_soil_roi = graphene.Field(Roi)
+    color_excluded_buckets_ref = graphene.List(LinearRgb)
+    color_excluded_buckets_soil = graphene.List(LinearRgb)
+
     class Meta:
         model = DepthDependentSoilData
+        # The explicitly-declared color fields above override auto-generation, so
+        # they don't need to be excluded: the legacy color_hue/value/chroma/
+        # color_photo_used are served by the computed resolvers, and the JSON
+        # columns by the typed LinearRgb/Roi fields.
         exclude = data_model_excluded_fields() + [
             "soil_data",
             "depth_interval_start",
@@ -116,6 +137,18 @@ class DepthDependentSoilDataNode(DjangoObjectType):
 
     def resolve_depth_interval(self, info):
         return DepthInterval(start=self.depth_interval_start, end=self.depth_interval_end)
+
+    def resolve_color_hue(self, info):
+        return self.derived_color_hue
+
+    def resolve_color_value(self, info):
+        return self.derived_color_value
+
+    def resolve_color_chroma(self, info):
+        return self.derived_color_chroma
+
+    def resolve_color_photo_used(self, info):
+        return self.derived_color_photo_used
 
     @classmethod
     def texture_enum(cls):
