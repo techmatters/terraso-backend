@@ -66,6 +66,10 @@ clean:
 createsuperuser: check_rebuild
 	$(DC_RUN_CMD) python terraso_backend/manage.py createsuperuser
 
+promotesuperuser: check_rebuild
+	$(if $(EMAIL),,$(error EMAIL is required, e.g. make promotesuperuser EMAIL=user@example.com))
+	$(DC_RUN_CMD) python terraso_backend/manage.py promotesuperuser --email "$(EMAIL)"
+
 format:
 	uv run --only-group lint ruff check terraso_backend --fix
 	uv run --only-group lint ruff format terraso_backend
