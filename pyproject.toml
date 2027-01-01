@@ -28,7 +28,7 @@ dependencies = [
     "openpyxl==3.1.5",
     "pandas==3.1.2",
     "pillow==13.0.0",
-    "posthog==7.73.2",
+    "posthog==8.20.1",
     "prettyconf==4.2.0",
     "psycopg==3.3.11",
     "pyjwt[crypto]==2.15.1",
@@ -36,7 +36,7 @@ dependencies = [
     "python-magic==0.4.27",
     "requests==2.34.2",
     "rules==3.5",
-    "sentry-sdk[django]==2.72.0",
+    "sentry-sdk==3.1.0",
     "shapely==2.2.0",
     "soil-id",
 ]
