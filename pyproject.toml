@@ -5,9 +5,9 @@ version = "1.0"
 license = { file = "LICENSE" }
 requires-python = ">=3.13"
 dependencies = [
-    "boto3==1.43.116",
+    "boto3==1.45.8",
     # floor to keep the eMudhra-compromised intermediates untrusted
-    "certifi==2026.10.23",
+    "certifi==2026.11.20",
     "dj-database-url==3.1.2",
     "django==6.1.2",
     "django-cors-headers==4.9.0",
@@ -24,7 +24,7 @@ dependencies = [
     "geopandas==1.2.1",
     "graphene-django==3.2.3",
     "gunicorn==26.2.0",
-    "httpx==0.28.1",
+    "httpx==0.29.0",
     "openpyxl==3.1.5",
     "pandas==3.1.2",
     "pillow==13.0.0",
