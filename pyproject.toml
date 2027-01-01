@@ -42,7 +42,7 @@ dependencies = [
 ]
 
 [dependency-groups]
-lint = ["ruff==0.17.1"]
+lint = ["ruff==0.17.8"]
 dev = [
     { include-group = "lint" },
     "deepdiff==9.1.0",
@@ -69,7 +69,7 @@ required-version = ">=0.13.10"
 [tool.ruff]
 exclude = ["migrations"]
 line-length = 100
-required-version = "==0.17.1"
+required-version = "==0.17.8"
 
 [tool.ruff.lint.isort]
 known-first-party = ["apps"]
