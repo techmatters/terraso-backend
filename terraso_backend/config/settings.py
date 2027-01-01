@@ -13,6 +13,7 @@
 # You should have received a copy of the GNU Affero General Public License
 # along with this program. If not, see https://www.gnu.org/licenses/.
 import base64
+import logging
 import os
 import re
 import sys
@@ -27,6 +28,7 @@ from django.utils.translation import gettext_lazy as _
 from django.views.debug import SafeExceptionReporterFilter
 from prettyconf import config
 from prettyconf.casts import Boolean
+from sentry_sdk.integrations.logging import LoggingIntegration
 
 # Monkey patching force_text function to make the application work with Django
 # 4.0. This is necessary until graphene-django fully supports the new Django
@@ -526,10 +528,33 @@ if config("SENTRY_DSN", default="") and not _RUNNING_TESTS:
         # Set traces_sample_rate to 1.0 to capture 100%
         # of transactions for performance monitoring.
         traces_sample_rate=1.0,
-        # Set profiles_sample_rate to 1.0 to profile 100%
-        # of sampled transactions.
-        # We recommend adjusting this value in production.
-        profiles_sample_rate=1.0,
+        # Continuous profiling replaces transaction profiling, which was
+        # removed in Sentry SDK 3.x.
+        profile_session_sample_rate=1.0,
+        profile_lifecycle="trace",
+        # Sentry 3.x no longer auto-enables the stdlib logging integration
+        # and no longer creates events from logs by default. Preserve the
+        # previous behavior: ERROR+ logs become events, INFO+ become
+        # breadcrumbs, and INFO+ logs are not shipped as Sentry Logs.
+        integrations=[
+            LoggingIntegration(
+                level=None,
+                event_level=logging.ERROR,
+                breadcrumb_level=logging.INFO,
+            ),
+        ],
+        # Sentry 3.x defaults collect more PII than 2.x (send_default_pii was
+        # False); explicitly restrict collection to preserve the old posture.
+        data_collection={
+            "user_info": False,
+            "cookies": {"mode": "off"},
+            "http_headers": {"request": {"mode": "off"}},
+            "http_bodies": [],
+            "url_query_params": {"mode": "off"},
+            "graphql": {"document": False, "variables": False},
+            "database_query_data": False,
+            "stack_frame_variables": {"mode": "denylist"},
+        },
         # Sentry >= 2.61 no longer truncates long string values by default.
         # Keep the old 100k cap so large GeoJSON values in exception locals
         # cannot push events past Sentry's 1 MiB limit and get dropped.
