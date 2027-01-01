@@ -747,11 +747,11 @@ wheels = [
 
 [[package]]
 name = "gunicorn"
-version = "26.2.0"
+version = "27.0.1"
 source = { registry = "https://pypi.org/simple" }
-sdist = { url = "https://files.pythonhosted.org/packages/d9/8a/e4ef6ee11701b6cd64702848415ffb69eeff85cb388a3c6c7fe86f22f3f8/gunicorn-26.2.0.tar.gz", hash = "sha256:62b864895d9ebff0b2f9867ba04fe811c93121596540830c9c916d0769668447", size = 787921, upload-time = "2026-08-24T15:05:59.3Z" }
+sdist = { url = "https://files.pythonhosted.org/packages/0e/fc/7fd4bbebc1d17394a5c98f0ef565da3341dbb664748d1bebedefead356ee/gunicorn-27.0.1.tar.gz", hash = "sha256:b1514965361c8b7e8107a80aa2a92636878df1ccfac6dd204a676426e04d9e3e", size = 876901, upload-time = "2026-11-12T22:41:11.334Z" }
 wheels = [
-    { url = "https://files.pythonhosted.org/packages/fe/85/7522a52e5e2f42faf1a129113ab63e548c42e103e9af395b7bfe65e403e2/gunicorn-26.2.0-py3-none-any.whl", hash = "sha256:bd249d0b3f7972f7432f0a6b6ff3b3ee2d129f70cd1ff6c09a9dd9e29a2b88e3", size = 228389, upload-time = "2026-08-24T15:05:57.67Z" },
+    { url = "https://files.pythonhosted.org/packages/f7/46/19ce73424bc4bcac3f0c104950fa776abdfa4515f25104916a62b63b672a/gunicorn-27.0.1-py3-none-any.whl", hash = "sha256:378b26b9a38adcf4592f28828233c1716acc55e833ea06bf48719782efaa0d10", size = 263696, upload-time = "2026-11-12T22:41:09.798Z" },
 ]
 
 [[package]]
@@ -1329,11 +1329,11 @@ wheels = [
 
 [[package]]
 name = "prettyconf"
-version = "3.0.1"
+version = "4.2.0"
 source = { registry = "https://pypi.org/simple" }
-sdist = { url = "https://files.pythonhosted.org/packages/f2/78/59fa76870a0ee304f696e530807a4833eaed0aa8fbca93b09c7a70efc6b0/prettyconf-3.0.1.tar.gz", hash = "sha256:0604e2046346ffa4c69fd56e428e45b980c6ad6d618540ab5dfc73dbc31b8f46", size = 30492, upload-time = "2026-08-04T21:56:54.605Z" }
+sdist = { url = "https://files.pythonhosted.org/packages/14/ef/e6703e0ae4773e38025ebde25a6cdbc477a7ee1419e05cd83e2301a52064/prettyconf-4.2.0.tar.gz", hash = "sha256:13eecf9b99965fdbc995ecabe1174c09b106a0190d3be8301b1e88b6df942ca6", size = 63037, upload-time = "2026-12-16T23:26:02.387Z" }
 wheels = [
-    { url = "https://files.pythonhosted.org/packages/72/b2/5b60479a992c74db87501a1f7a9dfa4fd621415a0390b013bbd53387a451/prettyconf-3.0.1-py3-none-any.whl", hash = "sha256:4e7a2e0c50076c94b918749d0109b6cc51667202c0511553b628cbe4290edee8", size = 11812, upload-time = "2026-08-04T21:56:53.548Z" },
+    { url = "https://files.pythonhosted.org/packages/52/8a/53a6aa19fb3bb655a1e038b927ab1afefb5b125c772bc32e2dfcc718d061/prettyconf-4.2.0-py3-none-any.whl", hash = "sha256:9a0e412f6624ec4fd54c401c2c7463bb52c7832ff6cedbe0047582a06c9cc55d", size = 19298, upload-time = "2026-12-16T23:26:01.298Z" },
 ]
 
 [[package]]
@@ -1368,14 +1368,14 @@ wheels = [
 
 [[package]]
 name = "psycopg"
-version = "3.3.6"
+version = "3.3.11"
 source = { registry = "https://pypi.org/simple" }
 dependencies = [
     { name = "tzdata", marker = "sys_platform == 'win32'" },
 ]
-sdist = { url = "https://files.pythonhosted.org/packages/76/26/3ea4ca5eaea1c0debcdf7ee7c1613fbe721dc27a03c461c0817ffd8a0601/psycopg-3.3.6.tar.gz", hash = "sha256:c081f2250df751a943036e42db6df4571c66cd0aabe8291a7a506512b12007d2", size = 168171, upload-time = "2026-09-18T13:22:55.152Z" }
+sdist = { url = "https://files.pythonhosted.org/packages/dd/4d/f5955b4ab84f3625b65c54748def895646da82b5c98a89c59680401245c0/psycopg-3.3.11.tar.gz", hash = "sha256:4def5804265c295cf4ceb25687864f9e1dcb10960d2aa3696f00976e8c4583c4", size = 181017, upload-time = "2026-12-23T12:50:46.174Z" }
 wheels = [
-    { url = "https://files.pythonhosted.org/packages/4e/de/748bd7609c71cae5d737f0ba9192f19329f70180ecda8fff3cac02c5abe3/psycopg-3.3.6-py3-none-any.whl", hash = "sha256:a1db9f7148b06a28606767efaca51fa6f9398c5c0a3810519be69d7000bdb631", size = 215490, upload-time = "2026-09-18T13:15:29.374Z" },
+    { url = "https://files.pythonhosted.org/packages/fb/b2/6d06a808607fd17bd53f2ea5af1f743b59ec798b3619d4fec29e6804f826/psycopg-3.3.11-py3-none-any.whl", hash = "sha256:df7bcaeacddfe33dd05bf8d83b1ea575af3a1f79346f6a675f5f78d32eccc94e", size = 229589, upload-time = "2026-12-23T12:48:32.824Z" },
 ]
 
 [[package]]
@@ -2174,14 +2174,14 @@ requires-dist = [
     { name = "gdal", specifier = "==3.11.3" },
     { name = "geopandas", specifier = "==1.2.1" },
     { name = "graphene-django", specifier = "==3.2.3" },
-    { name = "gunicorn", specifier = "==26.2.0" },
+    { name = "gunicorn", specifier = "==27.0.1" },
     { name = "httpx", specifier = "==0.29.0" },
     { name = "openpyxl", specifier = "==3.1.5" },
     { name = "pandas", specifier = "==3.1.2" },
     { name = "pillow", specifier = "==13.0.0" },
     { name = "posthog", specifier = "==7.73.2" },
-    { name = "prettyconf", specifier = "==3.0.1" },
-    { name = "psycopg", specifier = "==3.3.6" },
+    { name = "prettyconf", specifier = "==4.2.0" },
+    { name = "psycopg", specifier = "==3.3.11" },
     { name = "pyjwt", extras = ["crypto"], specifier = "==2.15.1" },
     { name = "pyproj", specifier = "==3.8.0" },
     { name = "python-magic", specifier = "==0.4.27" },
